@@ -1,4 +1,3 @@
-import 'package:hiddify/core/model/environment.dart';
 import 'package:hiddify/core/preferences/actions_at_closing.dart';
 import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/core/router/dialog/widgets/action_at_closing_dialog.dart';
@@ -21,14 +20,12 @@ import 'package:hiddify/core/router/dialog/widgets/setting_radio_dialog.dart';
 import 'package:hiddify/core/router/dialog/widgets/setting_slider_dialog.dart';
 import 'package:hiddify/core/router/dialog/widgets/setting_text_dialog.dart';
 import 'package:hiddify/core/router/dialog/widgets/sort_profiles_dialog.dart';
-import 'package:hiddify/core/router/dialog/widgets/telegram_channel_dialog.dart';
 import 'package:hiddify/core/router/dialog/widgets/unknown_domains_warning_dialog.dart';
 import 'package:hiddify/core/router/dialog/widgets/window_closing_dialog.dart';
 import 'package:hiddify/core/router/go_router/go_router_notifier.dart';
 import 'package:hiddify/features/app_update/model/remote_version_entity.dart';
 import 'package:hiddify/features/common/qr_code_dialog.dart';
 import 'package:hiddify/features/common/qr_code_scanner_screen.dart';
-import 'package:hiddify/features/crash_report/widget/crash_report_dialog.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
 import 'package:hiddify/features/profile/model/profile_failure.dart';
 import 'package:hiddify/features/profile/model/received_subscription.dart';
@@ -78,17 +75,9 @@ class DialogNotifier extends _$DialogNotifier {
   /// Several QR codes read from one image: the ones the user picks to add, or null.
   Future<List<String>?> showQrCodes(List<String> codes) => _show<List<String>>(QrCodesDialog(codes: codes));
 
-  Future<void> showCrashReport() async {
-    if (Environment.nexaPreview) return;
-    return await _show<void>(const CrashReportDialog());
-  }
-
-  Future<void> showReportProblem() async {
-    if (Environment.nexaPreview) {
-      return await showOk("NexaVPN preview", "Remote reports are disabled in this preview. Review the local logs instead.");
-    }
-    return await _show<void>(const ReportProblemDialog());
-  }
+  // Retained for legacy callers; upstream reporting is disabled in NexaVPN.
+  Future<void> showCrashReport() async {}
+  Future<void> showReportProblem() async {}
 
   Future<void> showSortProfiles() async {
     return await _show<void>(const SortProfilesDialog());
@@ -183,10 +172,7 @@ class DialogNotifier extends _$DialogNotifier {
     return await _show<void>(NewVersionDialog(currentVersion, newVersion, canIgnore: canIgnore));
   }
 
-  Future<void> showTelegramChannel() async {
-    if (Environment.nexaPreview) return;
-    return await _show<void>(const TelegramChannelDialog());
-  }
+  Future<void> showTelegramChannel() async {}
 
   Future<bool> showConfirmation({
     required String title,

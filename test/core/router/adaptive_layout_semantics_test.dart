@@ -48,7 +48,7 @@ void main() {
             // the side menu has Connections between Home and Settings; a phone has it under Home
             if (!mobile) branch('/connections'),
             branch('/settings'),
-            if (!mobile) ...[branch('/logs'), branch('/about')],
+            if (!mobile) branch('/logs'),
           ],
         ),
       ],
@@ -79,9 +79,10 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpShell(tester, size: const Size(700, 800), mobile: false);
 
-    for (final title in ['Home', 'Connections', 'Settings', 'Logs', 'About']) {
+    for (final title in ['Home', 'Connections', 'Settings', 'Logs']) {
       expect(destination(title), findsOne, reason: '$title is missing from the semantics tree');
     }
+    expect(destination('About'), findsNothing);
     final selected = destination('Home').evaluate().single;
     expect(selected.getSemanticsData().flagsCollection.isSelected, Tristate.isTrue);
     // the page content stays reachable too

@@ -76,10 +76,8 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
   // picked, since nothing could be read from disk before this point.
   logRing.capacity = container.read(Preferences.logBufferSize);
 
-  final enableAnalytics = await _awaitListened(container, analyticsControllerProvider.future);
-  if (enableAnalytics) {
-    await _init("analytics", () => container.read(analyticsControllerProvider.notifier).enableAnalytics());
-  }
+  // Clear any legacy upstream telemetry consent; there is no remote analytics sink.
+  await _awaitListened(container, analyticsControllerProvider.future);
 
   await _init("preferences migration", () async {
     try {

@@ -81,7 +81,7 @@ class AboutPage extends HookConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(t.pages.about.title),
+        title: Text(t.pages.about.sourceCode),
         actions: [
           PopupMenuButton(
             icon: Icon(AdaptiveIcon(context).more),
@@ -128,19 +128,17 @@ class AboutPage extends HookConsumerWidget {
               ...conditionalTiles,
               if (conditionalTiles.isNotEmpty) const Divider(),
               ListTile(
-                title: Text(t.pages.about.reportProblem),
-                subtitle: Text(t.pages.about.reportProblemMsg),
-                trailing: const Icon(Icons.feedback_outlined),
-                onTap: () async {
-                  await ref.read(dialogNotifierProvider.notifier).showReportProblem();
-                },
-              ),
-              ListTile(
                 title: Text(t.pages.about.sourceCode),
                 trailing: const Icon(Icons.open_in_new_rounded),
                 onTap: () async {
                   await UriUtils.tryLaunch(Uri.parse(Constants.githubUrl));
                 },
+              ),
+              ListTile(
+                title: const Text('GPL-3.0'),
+                subtitle: const Text('Hiddify · Hiddify Core'),
+                trailing: const Icon(Icons.open_in_new_rounded),
+                onTap: () => UriUtils.tryLaunch(Uri.parse(Constants.licenseUrl)),
               ),
               ListTile(
                 title: Text(t.pages.about.termsAndConditions),

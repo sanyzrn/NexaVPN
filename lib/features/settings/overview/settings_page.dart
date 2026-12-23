@@ -208,12 +208,12 @@ class SettingsPage extends HookConsumerWidget {
               icon: Icons.description_rounded,
               namedLocation: context.namedLocation('logs'),
             ),
-            SettingsSection(
-              title: t.pages.about.title,
-              icon: Icons.info_rounded,
-              namedLocation: context.namedLocation('about'),
-            ),
           ],
+          SettingsSection(
+            title: t.pages.about.sourceCode,
+            icon: Icons.policy_outlined,
+            namedLocation: context.namedLocation('about'),
+          ),
         ],
       ),
     );

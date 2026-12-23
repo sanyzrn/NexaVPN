@@ -1,6 +1,6 @@
 {
   "common": {
-    "appTitle": "Hiddify",
+    "appTitle": "NexaVPN",
     "start": "Başla",
     "version": "Wersiýa",
     "ok": "OK",
@@ -218,7 +218,7 @@
         "share": "Paýlaş",
         "edit": "Üýtget",
         "shareTitle": "Proksini paýlaş",
-        "configHint": "Diňe şu proksi we onuň arkaly baglanylýan proksiler. Hiddify muny islendik konfigurasiýa ýaly import edýär.",
+        "configHint": "Diňe şu proksi we onuň arkaly baglanylýan proksiler. NexaVPN muny islendik konfigurasiýa ýaly import edýär.",
         "editTitle": "Täze profil hökmünde üýtget",
         "editMsg": "“${name}” üýtgedip boljak täze profile göçürilýär. Asyl nusga üýtgewsiz galýar, sebäbi abunalyk her täzelenende proksilerini çalyşýar.",
         "editConfirm": "Göçür we üýtget",
@@ -238,7 +238,7 @@
         "received": "Telefonyňyzdan alyndy",
         "from": "$address salgysyndan",
         "page": {
-          "title": "Telewizoryňyzdaky Hiddify-a iberiň",
+          "title": "Telewizoryňyzdaky NexaVPN-a iberiň",
           "intro": "Abunalygy pultdan ýazman, dört ýönekeý ädimde telewizoryňyza goşuň.",
           "steps": {
             "network": {
@@ -277,7 +277,7 @@
       "updateSubscriptions": "Abunalyklary täzele",
       "share": {
         "title": "Profili paýlaş",
-        "scanHint": "Bu profili goşmak üçin ony başga enjamda Hiddify bilen skanerläň",
+        "scanHint": "Bu profili goşmak üçin ony başga enjamda NexaVPN bilen skanerläň",
         "link": "Abunalyk baglanyşygy",
         "config": "Konfigurasiýa",
         "configHint": "Bu profiliň işleýän doly JSON-y, sazlamalaryňyz bilen bilelikde",
@@ -925,7 +925,7 @@
       "updateNow": "Indi täzele",
       "downloading": "Ýüklenýär…",
       "installing": "Gurnaýjy başlanýar…",
-      "allowInstall": "Açylan sazlamalarda Hiddify-a programma gurmaga rugsat beriň, soňra gaýtadan synanyşyň.",
+      "allowInstall": "Açylan sazlamalarda NexaVPN-a programma gurmaga rugsat beriň, soňra gaýtadan synanyşyň.",
       "ready": "Täzelenme ýüklendi we gurmaga taýýar.",
       "install": "Gurnamak",
       "failed": "Täzelenmäni gurup bolmady.",
@@ -974,7 +974,7 @@
         "someApps": "Brauzerler we köp programmalar",
         "switched": "Ulgam proksisi rejimine geçildi. Muny Sazlamalarda üýtgedip bilersiňiz.",
         "waitingTitle": "Administrator rugsadyna garaşylýar",
-        "waitingMsg": "Hiddify VPN rejimine rugsat bermegiňize garaşýar.",
+        "waitingMsg": "NexaVPN VPN rejimine rugsat bermegiňize garaşýar.",
         "waitingWhere": "Açylan penjirede:",
         "waitingWindows": "“Hawa” düwmesine basyň.",
         "waitingMac": "Mac parolyňyzy giriziň we tassyklaň.",
@@ -991,22 +991,22 @@
         "helpProsTitle": "Artykmaçlyklary",
         "helpConsTitle": "Ýatda saklaň",
         "helpVpn": {
-          "what": "Hiddify kompýuteriňize wirtual ulgam goşýar, we her programmanyň internet trafigi özbaşdak şondan geçýär: brauzerler, Telegram, oýunlar, täzelenmeler we galanlary. Hiç bir programmada hiç zat sazlamaly däl.",
+          "what": "NexaVPN kompýuteriňize wirtual ulgam goşýar, we her programmanyň internet trafigi özbaşdak şondan geçýär: brauzerler, Telegram, oýunlar, täzelenmeler we galanlary. Hiç bir programmada hiç zat sazlamaly däl.",
           "pros": [
-            "Her programma Hiddify arkaly geçýär, her programmada sazlama gerek däl.",
+            "Her programma NexaVPN arkaly geçýär, her programmada sazlama gerek däl.",
             "Proksi sazlamalaryny äsgermeýän programmalar, mysal üçin Telegram we oýunlar hem işleýär.",
-            "At gözlegleri (DNS) hem Hiddify arkaly geçýär, şonuň üçin şeýle usul bilen petiklenen saýtlar hem açylýar."
+            "At gözlegleri (DNS) hem NexaVPN arkaly geçýär, şonuň üçin şeýle usul bilen petiklenen saýtlar hem açylýar."
           ],
           "cons": [
-            "Ilkinji gezek kompýuteriňiz Hiddify-yň fon hyzmatyny gurmak üçin administrator rugsadyny soraýar. Ondan soň soramazdan baglanýar.",
+            "Ilkinji gezek kompýuteriňiz NexaVPN-yň fon hyzmatyny gurmak üçin administrator rugsadyny soraýar. Ondan soň soramazdan baglanýar.",
             "Ulananyňyzda beýleki VPN programmalaryny öçüriň: ikisi bilelikde biri-birine päsgel berýär."
           ]
         },
         "helpSystemProxy": {
-          "what": "Hiddify kompýuteriňiziň proksi sazlamasyny üýtgedýär. Şol sazlamany yzarlaýan programmalar, mysal üçin web brauzerler, trafigini Hiddify arkaly iberýär; galanlary Hiddify öçük ýaly göni birigýär.",
+          "what": "NexaVPN kompýuteriňiziň proksi sazlamasyny üýtgedýär. Şol sazlamany yzarlaýan programmalar, mysal üçin web brauzerler, trafigini NexaVPN arkaly iberýär; galanlary NexaVPN öçük ýaly göni birigýär.",
           "pros": [
             "Administrator rugsady gerek däl.",
-            "Açmak we öçürmek çalt, we baglanyşygy keseniňizde Hiddify sazlamany öňki ýagdaýyna gaýtarýar.",
+            "Açmak we öçürmek çalt, we baglanyşygy keseniňizde NexaVPN sazlamany öňki ýagdaýyna gaýtarýar.",
             "Kompýuteriňizdäki beýleki ulgam gurallary bilen bilelikde işleýär."
           ],
           "cons": [
@@ -1232,7 +1232,7 @@
         "Programmanyň proksi sazlamalaryny açyň",
         "SOCKS5 ýa-da HTTP saýlaň",
         "Aşakdaky bahalary giriziň · göçürmek üçin basyň",
-        "Hiddify-ny baglanyşykda saklaň"
+        "NexaVPN-ny baglanyşykda saklaň"
       ],
       "hint": "Proksi rejimi · nädip ulanmaly",
       "setPassword": "Parol belle",
@@ -1253,16 +1253,16 @@
     },
     "dbNewerThanApp": {
       "title": "Saklanan maglumatlar has täze wersiýadan",
-      "msg": "Profilleriňiz we sazlamalaryňyz Hiddify-yň has täze wersiýasy tarapyndan saklanypdyr, bu köne wersiýa olary okap bilmeýär. Olary saklamak üçin iň soňky wersiýany guruň ýa-da bu wersiýany ulanmak üçin olary pozuň.",
+      "msg": "Profilleriňiz we sazlamalaryňyz NexaVPN-yň has täze wersiýasy tarapyndan saklanypdyr, bu köne wersiýa olary okap bilmeýär. Olary saklamak üçin iň soňky wersiýany guruň ýa-da bu wersiýany ulanmak üçin olary pozuň.",
       "deleteData": "Maglumatlary arassala",
       "deleteConfirm": "Saklanan maglumatlar arassalanýar. Abunalyklaryňyz we ýerli profilleriňiz mümkin bolan ýerinde yzyna goşulýar; has täze wersiýa tarapyndan saklanan galan zatlaryň hemmesi ýitýär.",
       "downloadLatest": "Iň soňky wersiýany ýükle"
     },
     "dbBroken": {
       "title": "Saklanan maglumatlary açyp bolmaýar",
-      "msg": "Hiddify saklanan profillerini açyp bilmedi. Täzeden başlamak üçin saklanan maglumatlary arassalaň: abunalyklaryňyz we ýerli profilleriňiz mümkin bolan ýerinde yzyna goşulýar, sazlamalaryňyz saklanýar.",
+      "msg": "NexaVPN saklanan profillerini açyp bilmedi. Täzeden başlamak üçin saklanan maglumatlary arassalaň: abunalyklaryňyz we ýerli profilleriňiz mümkin bolan ýerinde yzyna goşulýar, sazlamalaryňyz saklanýar.",
       "wipeData": "Maglumatlary arassala",
-      "wipeConfirm": "Saklanan maglumatlar arassalanýar we Hiddify täzeden başlaýar. Henizem okalyp bilinýän profiller yzyna goşulýar; galanlaryny dikeldip bolmaýar.",
+      "wipeConfirm": "Saklanan maglumatlar arassalanýar we NexaVPN täzeden başlaýar. Henizem okalyp bilinýän profiller yzyna goşulýar; galanlaryny dikeldip bolmaýar.",
       "copyError": "Säwligi göçür"
     },
     "telegramChannel": {
@@ -1289,7 +1289,7 @@
     "reconnectMsg": "Üýtgeşmeleri ulanmak üçin gaýtadan baglanylýar…",
     "forwarding": {
       "title": "Windows-daky IP gönükdirme VPN-i petikleýär",
-      "message": "Ol “${adapter}” üçin açyk. Öçürseňiz, ondaky mobil hotspot we internet paýlaşmak togtaýar. Baglanyşygy keseniňizde Hiddify ony gaýtadan açýar.",
+      "message": "Ol “${adapter}” üçin açyk. Öçürseňiz, ondaky mobil hotspot we internet paýlaşmak togtaýar. Baglanyşygy keseniňizde NexaVPN ony gaýtadan açýar.",
       "turnOff": "Öçür",
       "failed": "IP gönükdirmäni öçürip bolmady. Windows sazlamalarynda mobil hotspoty öçüriň we gaýtadan synanyşyň."
     },

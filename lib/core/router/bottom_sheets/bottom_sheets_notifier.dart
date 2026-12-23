@@ -4,7 +4,6 @@ import 'package:hiddify/core/router/bottom_sheets/widgets/quick_settings_modal.d
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
 import 'package:hiddify/core/router/go_router/go_router_notifier.dart';
 import 'package:hiddify/features/app_based_routing/model/app_package_info.dart';
-import 'package:hiddify/features/app_based_routing/overview/app_list_share_modal.dart';
 import 'package:hiddify/features/connection/widget/connection_health_sheet.dart';
 import 'package:hiddify/features/log/overview/logs_modals.dart';
 import 'package:hiddify/features/profile/add/add_profile_modal.dart';
@@ -105,8 +104,5 @@ class BottomSheetsNotifier extends _$BottomSheetsNotifier {
     required List<String> added,
     required List<String> removed,
     required Map<String, AppPackageInfo> apps,
-  }) async => await _show(
-    isScrollControlled: true,
-    child: AppListShareModal(added: added, removed: removed, apps: apps),
-  );
+  }) async {} // The upstream app-list contribution flow is disabled.
 }

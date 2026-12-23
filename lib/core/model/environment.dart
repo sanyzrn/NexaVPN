@@ -10,7 +10,8 @@ enum Environment {
 
   static const nexaPreview = bool.fromEnvironment("nexa_preview");
 
-  static const sentryDSN = String.fromEnvironment("sentry_dsn");
+  // Never ship a remote report destination inherited from upstream.
+  static const sentryDSN = "";
 
   // The commit this build was made from, 7 characters (the Makefile sets it); empty in a build
   // made without it, such as `flutter run`

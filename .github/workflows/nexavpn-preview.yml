@@ -42,6 +42,12 @@ jobs:
           rm core.tar.gz
           mkdir -p ~/.gradle/init.d
           cp .github/gradle/maven-central-mirror.init.gradle ~/.gradle/init.d/
+      - name: Test onboarding, private analytics and navigation
+        run: >
+          flutter test test/core/analytics/analytics_disabled_test.dart
+          test/core/router/adaptive_layout_semantics_test.dart
+          test/features/intro/intro_layout_test.dart
+          test/features/intro/intro_region_test.dart
       - name: Build Android preview (temporary debug signing)
         shell: bash
         run: |
