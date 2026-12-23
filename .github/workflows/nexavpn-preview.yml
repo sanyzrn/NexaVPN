@@ -46,14 +46,25 @@ jobs:
         shell: bash
         run: |
           flutter build apk --release --target lib/main_prod.dart --dart-define=nexa_preview=true --dart-define=commit="${GITHUB_SHA:0:7}" --target-platform android-arm,android-arm64,android-x64
-          mkdir -p preview
-          cp build/app/outputs/flutter-apk/*.apk preview/
-          (cd preview && sha256sum *.apk > SHA256SUMS.txt)
+          python branding/package_android_previews.py build/app/outputs/flutter-apk preview
       - uses: actions/upload-artifact@v7
         with:
-          name: NexaVPN-Android-preview
-          path: preview/
+          name: NexaVPN-Android-arm64-v8a-preview
+          path: preview/arm64-v8a/
           if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: NexaVPN-Android-armeabi-v7a-preview
+          path: preview/armeabi-v7a/
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        with:
+          name: NexaVPN-Android-x86_64-preview
+          path: preview/x86_64/
+          if-no-files-found: error
+          compression-level: 0
   windows:
     runs-on: windows-latest
     timeout-minutes: 60
