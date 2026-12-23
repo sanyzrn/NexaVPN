@@ -10,6 +10,7 @@ import 'package:hiddify/core/localization/locale_extensions.dart';
 import 'package:hiddify/core/localization/locale_preferences.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/constants.dart';
+import 'package:hiddify/core/model/environment.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
@@ -99,8 +100,9 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     if (PlatformUtils.isDesktop) ref.listen(killSwitchFirewallReconcilerProvider, (_, _) {});
     if (PlatformUtils.isAndroid || PlatformUtils.isIOS) ref.listen(homeWidgetSyncProvider, (_, _) {});
 
-    // a crash in the previous run is offered for sending once the first frame is up
+    // A NexaVPN preview must never offer upstream crash reporting or Telegram links.
     useEffect(() {
+      if (Environment.nexaPreview) return null;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         ref.read(crashReportNotifierProvider.notifier).checkOnStart();
       });

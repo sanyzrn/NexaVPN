@@ -1,0 +1,98 @@
+name: NexaVPN Preview
+on:
+  push:
+    branches: [main, 'setup/nexavpn-preview']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nexavpn-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 21
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: platform-tools
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install Pillow==11.3.0
+          python branding/generate_icons.py
+      - uses: ./.github/actions/setup-flutter
+        with:
+          platform: common
+          install-deps: false
+      - name: Fetch pinned and verify Hiddify Core 6.2.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 5 -o core.tar.gz https://github.com/hiddify/hiddify-core/releases/download/v6.2.1/hiddify-lib-android.tar.gz
+          echo 'bb568aeb15a76f10b78836b86f89490fe54aa31b56a34d62bd9ef9fb14b38477  core.tar.gz' | sha256sum -c -
+          mkdir -p android/app/libs
+          tar -xzf core.tar.gz -C android/app/libs
+          rm core.tar.gz
+          mkdir -p ~/.gradle/init.d
+          cp .github/gradle/maven-central-mirror.init.gradle ~/.gradle/init.d/
+      - name: Build Android preview (temporary debug signing)
+        shell: bash
+        run: |
+          flutter build apk --release --target lib/main_prod.dart --dart-define=nexa_preview=true --dart-define=commit="${GITHUB_SHA:0:7}" --target-platform android-arm,android-arm64,android-x64
+          mkdir -p preview
+          cp build/app/outputs/flutter-apk/*.apk preview/
+          (cd preview && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: NexaVPN-Android-preview
+          path: preview/
+          if-no-files-found: error
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install Pillow==11.3.0
+          python branding/generate_icons.py
+      - uses: ./.github/actions/setup-flutter
+        with:
+          platform: common
+          install-deps: false
+      - name: Fetch pinned and verify Hiddify Core 6.2.1
+        shell: pwsh
+        run: |
+          curl.exe -fL --retry 5 -o core.tar.gz https://github.com/hiddify/hiddify-core/releases/download/v6.2.1/hiddify-lib-windows-amd64.tar.gz
+          if ($LASTEXITCODE -ne 0) { throw "Core download failed" }
+          if ((Get-FileHash core.tar.gz -Algorithm SHA256).Hash.ToLowerInvariant() -ne 'ac8a029bc76f9b753e758e910ea4e7e485b98aa1cd6b63e253b359449d32636f') { throw "Core SHA-256 mismatch" }
+          New-Item -ItemType Directory -Force hiddify-core/bin | Out-Null
+          tar.exe -xzf core.tar.gz -C hiddify-core/bin
+          if ($LASTEXITCODE -ne 0) { throw "Core extraction failed" }
+          Remove-Item core.tar.gz
+      - name: Build Windows preview (unsigned)
+        shell: pwsh
+        run: |
+          flutter build windows --release --target lib/main_prod.dart --dart-define=nexa_preview=true --dart-define=commit=$($env:GITHUB_SHA.Substring(0,7))
+          if ($LASTEXITCODE -ne 0) { throw "Flutter build failed" }
+          $release = 'build/windows/x64/runner/Release'
+          if (!(Test-Path "$release/Hiddify.exe")) { throw "Missing app executable" }
+          Compress-Archive -Path "$release/*" -DestinationPath NexaVPN-Windows-preview.zip -Force
+          $hash = (Get-FileHash NexaVPN-Windows-preview.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  NexaVPN-Windows-preview.zip" | Set-Content SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: NexaVPN-Windows-preview
+          path: |
+            NexaVPN-Windows-preview.zip
+            SHA256SUMS.txt
+          if-no-files-found: error

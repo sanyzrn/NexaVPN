@@ -8,6 +8,8 @@ enum Environment {
   prod,
   dev;
 
+  static const nexaPreview = bool.fromEnvironment("nexa_preview");
+
   static const sentryDSN = String.fromEnvironment("sentry_dsn");
 
   // The commit this build was made from, 7 characters (the Makefile sets it); empty in a build
@@ -43,7 +45,7 @@ enum Release {
   /// The app finds and installs its own updates only outside a store: a store updates its apps
   /// itself, and does not allow an app to offer another way. In a browser the page is what its
   /// server serves: there is nothing to install.
-  bool get allowCustomUpdateChecker => this == general && !kIsWeb;
+  bool get allowCustomUpdateChecker => !Environment.nexaPreview && this == general && !kIsWeb;
 
   /// The release of this build: what it was built as, else what it runs as. An iOS app is updated
   /// by the store that installed it (or the way it was sideloaded), never by the app; an MSIX

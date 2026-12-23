@@ -3,11 +3,11 @@ import 'package:hiddify/utils/utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract class Constants {
-  static const appName = "Hiddify";
-  static const githubUrl = "https://github.com/hiddify/hiddify-next";
-  static const licenseUrl = "https://github.com/hiddify/hiddify-app/blob/main/LICENSE.md";
-  static const githubReleasesApiUrl = "https://api.github.com/repos/hiddify/hiddify-app/releases";
-  static const githubLatestReleaseUrl = "https://github.com/hiddify/hiddify-app/releases/latest";
+  static const appName = "NexaVPN";
+  static const githubUrl = "https://github.com/sanyzrn/NexaVPN";
+  static const licenseUrl = "https://github.com/sanyzrn/NexaVPN/blob/main/LICENSE.md";
+  static const githubReleasesApiUrl = "https://api.github.com/repos/sanyzrn/NexaVPN/releases";
+  static const githubLatestReleaseUrl = "https://github.com/sanyzrn/NexaVPN/releases/latest";
   static const telegramChannelUrl = "https://t.me/hiddify";
   static const telegramChannelHandle = "@hiddify";
 
@@ -19,9 +19,9 @@ abstract class Constants {
   /// (telegram_report_link.dart).
   static const bugReportTelegramBot = "hiddify_issues_bot";
   static const bugReportTelegramName = "@$bugReportTelegramBot";
-  static const bugReportGithubIssueUrl = "https://github.com/hiddify/hiddify-app/issues/new";
-  static const privacyPolicyUrl = "https://hiddify.com/privacy-policy/";
-  static const termsAndConditionsUrl = "https://hiddify.com/terms/";
+  static const bugReportGithubIssueUrl = "https://github.com/sanyzrn/NexaVPN/issues/new";
+  static const privacyPolicyUrl = "https://github.com/sanyzrn/NexaVPN/blob/main/docs/NEXAVPN-PREVIEW.md";
+  static const termsAndConditionsUrl = "https://github.com/sanyzrn/NexaVPN/blob/main/docs/NEXAVPN-PREVIEW.md";
   static const cfWarpPrivacyPolicy = "https://www.cloudflare.com/application/privacypolicy/";
   static const cfWarpTermsOfService = "https://www.cloudflare.com/application/terms/";
 }

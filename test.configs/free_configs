@@ -3,7 +3,7 @@
   {
     "region": ["ir", "cn", "other"],
     "title": {"en": "WARP & Psiphon", "fa": "وارپ و سایفون"},
-    "sublink": "https://raw.githubusercontent.com/hiddify/hiddify-app/refs/heads/main/test.configs/warp",
+    "sublink": "https://raw.githubusercontent.com/sanyzrn/NexaVPN/refs/heads/main/test.configs/warp",
     "tags": { "en": ["WARP"], "fa": ["وارپ"] },
     "consent": {
         "en": "Cloudflare WARP is a free WireGuard VPN provider. By enabling this option, you agree to the Cloudflare WARP [Terms of Service](https://www.cloudflare.com/application/terms/) and [Privacy Policy](https://www.cloudflare.com/application/privacypolicy/).",
@@ -13,7 +13,7 @@
   {
     "region": ["ir", "cn", "other"],
     "title": {"en": "Aether", "fa": "اتر"},
-    "sublink": "https://raw.githubusercontent.com/hiddify/hiddify-app/refs/heads/main/test.configs/aether",
+    "sublink": "https://raw.githubusercontent.com/sanyzrn/NexaVPN/refs/heads/main/test.configs/aether",
     "tags": { "en": ["WARP", "Psiphon"], "fa": ["وارپ", "سایفون"] },
     "consent": {
         "en": "These configurations follow the modes of [Aether](https://github.com/CluvexStudio/Aether), thanks to the great work of its developers: WARP over MASQUE, WARP inside MASQUE with an exit in another country through a public NAT64, and a MASQUE handshake made through Psiphon in Germany so that the exit stays abroad while the traffic goes direct.\nThey use Cloudflare WARP and Psiphon. By enabling this option, you agree to the Cloudflare WARP [Terms of Service](https://www.cloudflare.com/application/terms/) and [Privacy Policy](https://www.cloudflare.com/application/privacypolicy/), and to Psiphon's [License](https://psiphon.ca/en/license.html) and [Privacy Policy](https://psiphon.ca/en/privacy.html).\nThe public NAT64 gateways are run by third parties: they cannot read your traffic, but they can see its timing and volume.",
@@ -44,7 +44,7 @@
 {
     "region": ["ir"],
     "title": {"en": "Mahsa", "fa": "مهسا"},
-    "sublink": "https://raw.githubusercontent.com/hiddify/hiddify-app/refs/heads/main/test.configs/mahsa",
+    "sublink": "https://raw.githubusercontent.com/sanyzrn/NexaVPN/refs/heads/main/test.configs/mahsa",
     "tags": { "en": ["Mix"], "fa": ["عمومی"] },
     "consent": {
       "en": "This profile collects publicly published configurations with their owners' consent, then tests and verifies them to support the free flow of information.\nTo enhance security, Hiddify applies a WARP-based security layer to these configurations to reduce the risk of unauthorized access to your information.\nThere is no guarantee that these configurations will work properly, and it is recommended to use them only in emergencies.",

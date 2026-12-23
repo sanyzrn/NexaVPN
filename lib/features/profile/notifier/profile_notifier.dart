@@ -544,7 +544,7 @@ enum AddProfilePages { options, manual }
 
 @riverpod
 class FreeProfilesNotifier extends _$FreeProfilesNotifier with AppLogger {
-  static const _url = 'https://raw.githubusercontent.com/hiddify/hiddify-app/refs/heads/main/test.configs/free_configs';
+  static const _url = 'https://raw.githubusercontent.com/sanyzrn/NexaVPN/refs/heads/main/test.configs/free_configs';
 
   @override
   Future<List<FreeProfile>> build() async {

@@ -1,3 +1,4 @@
+import 'package:hiddify/core/model/environment.dart';
 import 'package:hiddify/core/preferences/actions_at_closing.dart';
 import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/core/router/dialog/widgets/action_at_closing_dialog.dart';
@@ -78,10 +79,14 @@ class DialogNotifier extends _$DialogNotifier {
   Future<List<String>?> showQrCodes(List<String> codes) => _show<List<String>>(QrCodesDialog(codes: codes));
 
   Future<void> showCrashReport() async {
+    if (Environment.nexaPreview) return;
     return await _show<void>(const CrashReportDialog());
   }
 
   Future<void> showReportProblem() async {
+    if (Environment.nexaPreview) {
+      return await showOk("NexaVPN preview", "Remote reports are disabled in this preview. Review the local logs instead.");
+    }
     return await _show<void>(const ReportProblemDialog());
   }
 
@@ -179,6 +184,7 @@ class DialogNotifier extends _$DialogNotifier {
   }
 
   Future<void> showTelegramChannel() async {
+    if (Environment.nexaPreview) return;
     return await _show<void>(const TelegramChannelDialog());
   }
 
