@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
+import 'package:hiddify/core/widget/nexa/nexa_widgets.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,18 +11,22 @@ class AdvancedPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(translationsProvider).requireValue;
-    return Scaffold(
-      appBar: AppBar(title: Text(t.pages.settings.advanced.title)),
-      body: ListView(
-        children: [
-          ListTile(
-            leading: const Icon(Icons.troubleshoot_rounded),
-            title: Text(t.pages.filternet.title),
-            subtitle: Text(t.pages.filternet.entrySubtitle),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => context.goNamed('filternet'),
-          ),
-        ],
+    return NexaSubpageScaffold(
+      title: t.pages.settings.advanced.title,
+      body: NexaPageBody(
+        maxWidth: 560,
+        child: NexaListGroup(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          children: [
+            ListTile(
+              leading: const Icon(Icons.troubleshoot_rounded),
+              title: Text(t.pages.filternet.title),
+              subtitle: Text(t.pages.filternet.entrySubtitle),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => context.goNamed('filternet'),
+            ),
+          ],
+        ),
       ),
     );
   }

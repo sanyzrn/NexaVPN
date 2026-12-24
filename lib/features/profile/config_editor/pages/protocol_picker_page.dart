@@ -1,6 +1,7 @@
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:hiddify/core/localization/translations.dart';
+import 'package:hiddify/core/widget/nexa/nexa_widgets.dart';
 import 'package:hiddify/features/profile/config_editor/config_editor_data.dart';
 import 'package:hiddify/features/profile/config_editor/model/config_document.dart';
 import 'package:hiddify/features/profile/config_editor/model/config_schema.dart';
@@ -64,8 +65,9 @@ class ProtocolPickerPage extends HookConsumerWidget {
       ProtocolCategory.other => s.category.other,
     };
 
-    return Scaffold(
-      appBar: AppBar(title: Text(s.pickTitle)),
+    return NexaSubpageScaffold(
+      title: s.pickTitle,
+      backFallback: 'profiles',
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -140,12 +142,13 @@ class _ProtocolTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final p = context.nexa;
     final info = docs.protocol(protocol.type);
     return Material(
-      color: scheme.surfaceContainerLow,
+      color: p.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .5)),
+        borderRadius: BorderRadius.circular(NexaTokens.rMd),
+        side: BorderSide(color: p.border),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

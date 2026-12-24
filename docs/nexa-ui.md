@@ -48,6 +48,14 @@ notifiers and settings; no page in this layer starts the core or builds a config
   firewall release. Options keep clipboard/file import (confirmed), anonymous export, full export
   with private values (confirmed) and reset (confirmed); iOS/macOS also show Reset VPN profile
   when a profile exists. The top bar theme button toggles light and dark.
+- **Sub-pages** (`NexaSubpageScaffold`): the Settings sections (General, Subscription, Chain,
+  Auto select, Inbound and port, Routing, DNS, TLS tricks, Advanced, Kill switch), the Profiles list
+  and Profile details, and the profile editor pages (manual profile, protocol picker, proxy editor,
+  proxy wizard, JSON editor) use one Nexa frame: a compact top bar with back/title/actions, the
+  dotted canvas, the Nexa palette, centred page content and grouped `NexaListGroup` cards for
+  setting rows. Only the visual frame changed; every control, field, dialog and notifier call is the
+  same as before, including the proxy editor's discard confirmation (shown from a custom leading
+  close button) and the profile details Save button (now a compact Nexa button).
 - **Providers** (`NexaProvidersPage`, route `/settings/providers`): the built-in engine runs the
   user's own profiles without an account. Psiphon and WARP link to the existing chain options.
   Windscribe and Firefox are listed as optional, future integrations with disabled switches and
@@ -72,6 +80,8 @@ notifiers and settings; no page in this layer starts the core or builds a config
 | Servers screen | `lib/features/proxy/overview/nexa_servers_page.dart` |
 | Settings screen | `lib/features/settings/overview/nexa_settings_page.dart` |
 | Providers screen | `lib/features/providers/overview/nexa_providers_page.dart` |
+| Sub-page frame | `lib/core/widget/nexa/nexa_subpage.dart` (`NexaSubpageScaffold`, exported by `nexa_widgets.dart`) |
+| Grouped settings card | `lib/core/widget/nexa/src/nexa_surfaces.dart` (`NexaListGroup`) |
 | Shell and branch mapping | `lib/core/router/adaptive_layout/my_adaptive_layout.dart`, `lib/core/router/go_router/routing_config_notifier.dart` |
 | Favorites preference | `lib/core/preferences/general_preferences.dart` (`nexaFavoriteServers`, key `nexa-favorite-servers`) |
 | Session start provider | `lib/features/connection/notifier/connection_session_provider.dart` (`connectionSessionStartProvider`, `nexaNowProvider`) |

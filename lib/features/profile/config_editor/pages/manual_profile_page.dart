@@ -1,6 +1,7 @@
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
+import 'package:hiddify/core/widget/nexa/nexa_widgets.dart';
 import 'package:hiddify/features/profile/config_editor/model/config_document.dart';
 import 'package:hiddify/features/profile/config_editor/widgets/config_editor.dart';
 import 'package:hiddify/features/profile/notifier/profile_notifier.dart';
@@ -35,19 +36,18 @@ class ManualProfilePage extends HookConsumerWidget {
       await ref.read(addProfileNotifierProvider.notifier).addConfig(content.value, name: title);
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(s.manual.title),
-        actions: [
-          FilledButton(
-            onPressed: adding ? null : save,
-            child: adding
-                ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(t.common.save),
-          ),
-          const SizedBox(width: 12),
-        ],
-      ),
+    return NexaSubpageScaffold(
+      title: s.manual.title,
+      backFallback: 'profiles',
+      actions: [
+        NexaButton(
+          small: true,
+          variant: NexaButtonVariant.accent,
+          icon: Icons.check_rounded,
+          label: t.common.save,
+          onPressed: adding ? null : save,
+        ),
+      ],
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(

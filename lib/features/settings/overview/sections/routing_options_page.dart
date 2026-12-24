@@ -7,6 +7,7 @@ import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/region.dart';
 import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
+import 'package:hiddify/core/widget/nexa/nexa_widgets.dart';
 import 'package:hiddify/core/widget/shimmer_skeleton.dart';
 import 'package:hiddify/features/app_based_routing/data/auto_selection_repository.dart';
 import 'package:hiddify/features/app_based_routing/model/per_app_proxy_mode.dart';
@@ -42,52 +43,55 @@ class RoutingOptionsPage extends HookConsumerWidget {
         }
       });
     });
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(t.pages.settings.routing.title),
-        actions: [
-          const _RegionChip(),
-          PopupMenuButton(
-            icon: const Icon(Icons.more_vert_rounded),
-            itemBuilder: (_) {
-              final notifier = ref.read(rulesNotifierProvider.notifier);
-              final options = t.pages.settings.routing.routeRule.options;
-              return <PopupMenuEntry>[
-                PopupMenuItem(onTap: notifier.importRulesFromClipboard, child: Text(options.import.clipboard)),
-                PopupMenuItem(onTap: notifier.importRulesFromJsonFile, child: Text(options.import.file)),
-                const PopupMenuDivider(),
-                PopupMenuItem(onTap: notifier.exportJsonToClipboard, child: Text(options.export.clipboard)),
-                PopupMenuItem(onTap: notifier.saveRulesAsJsonFile, child: Text(options.export.file)),
-                const PopupMenuDivider(),
-                // the app's own files on GitHub (free profiles, app lists, updates) come through it when
-                // neither GitHub nor jsDelivr answers; rule sets never use it. A rare setting: it lives
-                // in this menu, not on the page
-                PopupMenuItem(onTap: () => _editGithubProxy(ref), child: Text(t.pages.settings.routing.githubProxy)),
-                const PopupMenuDivider(),
-                PopupMenuItem(onTap: notifier.resetRules, child: Text(options.reset)),
-              ];
-            },
-          ),
-          const Gap(8),
-        ],
-      ),
-      // the built-in rules are always there, so the list is never empty
-      body: ReorderableListView.builder(
-        padding: const EdgeInsets.only(bottom: 56 + 16 + 16),
-        buildDefaultDragHandles: false,
-        header: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // native, so it applies before every rule
-            if (PlatformUtils.isAndroid) const _AppBasedRoutingSection(),
-            const _PinnedOptions(),
-          ],
+    return NexaSubpageScaffold(
+      title: t.pages.settings.routing.title,
+      actions: [
+        const _RegionChip(),
+        PopupMenuButton(
+          icon: const Icon(Icons.more_vert_rounded),
+          itemBuilder: (_) {
+            final notifier = ref.read(rulesNotifierProvider.notifier);
+            final options = t.pages.settings.routing.routeRule.options;
+            return <PopupMenuEntry>[
+              PopupMenuItem(onTap: notifier.importRulesFromClipboard, child: Text(options.import.clipboard)),
+              PopupMenuItem(onTap: notifier.importRulesFromJsonFile, child: Text(options.import.file)),
+              const PopupMenuDivider(),
+              PopupMenuItem(onTap: notifier.exportJsonToClipboard, child: Text(options.export.clipboard)),
+              PopupMenuItem(onTap: notifier.saveRulesAsJsonFile, child: Text(options.export.file)),
+              const PopupMenuDivider(),
+              // the app's own files on GitHub (free profiles, app lists, updates) come through it when
+              // neither GitHub nor jsDelivr answers; rule sets never use it. A rare setting: it lives
+              // in this menu, not on the page
+              PopupMenuItem(onTap: () => _editGithubProxy(ref), child: Text(t.pages.settings.routing.githubProxy)),
+              const PopupMenuDivider(),
+              PopupMenuItem(onTap: notifier.resetRules, child: Text(options.reset)),
+            ];
+          },
         ),
-        // after the last rule, as it takes what no rule matched (#2979)
-        footer: const _DefaultOutboundOption(),
-        onReorderItem: ref.read(rulesNotifierProvider.notifier).reorder,
-        itemBuilder: (context, index) => RuleTile(key: Key('$index'), index: index, rule: rules[index]),
-        itemCount: rules.length,
+        const SizedBox(width: 4),
+      ],
+      // the built-in rules are always there, so the list is never empty
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: ReorderableListView.builder(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 56 + 16 + 16),
+            buildDefaultDragHandles: false,
+            header: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // native, so it applies before every rule
+                if (PlatformUtils.isAndroid) const _AppBasedRoutingSection(),
+                const _PinnedOptions(),
+              ],
+            ),
+            // after the last rule, as it takes what no rule matched (#2979)
+            footer: const _DefaultOutboundOption(),
+            onReorderItem: ref.read(rulesNotifierProvider.notifier).reorder,
+            itemBuilder: (context, index) => RuleTile(key: Key('$index'), index: index, rule: rules[index]),
+            itemCount: rules.length,
+          ),
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         tooltip: t.pages.settings.routing.routeRule.add,
