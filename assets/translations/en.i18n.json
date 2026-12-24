@@ -2755,7 +2755,8 @@
       "connectFirstHint": "Servers come from the active profile while the core runs.",
       "connect": "Connect",
       "empty": "This profile has no servers yet.",
-      "group": "Group"
+      "group": "Group",
+      "pingUnknown": "Latency not measured"
     },
     "settings": {
       "title": "Settings",
@@ -2809,6 +2810,8 @@
       "importFile": "Import options from file",
       "exportClipboard": "Export options to clipboard",
       "resetOptions": "Reset options",
+      "resetConfirmMsg": "Reset all configuration options to their defaults? You can’t undo this.",
+      "exportAllConfirmMsg": "These options include private values such as subscription links and identifiers. Continue?",
       "languageMore": "More languages",
       "version": "Version"
     },

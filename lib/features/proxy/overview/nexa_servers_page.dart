@@ -7,9 +7,9 @@ import 'package:hiddify/core/utils/nexa_format.dart';
 import 'package:hiddify/core/widget/nexa/nexa_top_bar.dart';
 import 'package:hiddify/core/widget/nexa/nexa_widgets.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
-import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
 import 'package:hiddify/features/proxy/active/active_proxy_notifier.dart';
 import 'package:hiddify/features/proxy/model/proxy_entity.dart';
+import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
 import 'package:hiddify/features/proxy/overview/proxies_overview_notifier.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
 import 'package:hiddify/features/settings/overview/sections/auto_select_page.dart' show DefaultProxyIcon;
@@ -36,6 +36,11 @@ class _NexaServersPageState extends ConsumerState<NexaServersPage> {
   final _search = TextEditingController();
   String _query = '';
   _ServerSort _sort = _ServerSort.all;
+
+  /// True from the moment the active profile changes until the core sends the
+  /// new profile's list. The old group is hidden meanwhile, never shown under
+  /// the new profile with stale names or pings.
+  bool _awaitingProfileList = false;
 
   @override
   void dispose() {
@@ -70,6 +75,25 @@ class _NexaServersPageState extends ConsumerState<NexaServersPage> {
     final proxies = ref.watch(proxiesOverviewNotifierProvider);
     final favorites = ref.watch(Preferences.nexaFavoriteServers);
 
+    // A new profile has different servers. Drop the search and sort, and hide
+    // the old group until the core sends the new profile's list, so no old
+    // name or ping is ever shown under the new profile.
+    ref.listen(activeProfileProvider.select((value) => value.value?.id), (previous, next) {
+      // Only a real switch: the first profile load (null to an id) is not one.
+      if (previous == null || previous == next) return;
+      _search.clear();
+      setState(() {
+        _query = '';
+        _sort = _ServerSort.all;
+        _awaitingProfileList = true;
+      });
+    });
+    ref.listen(proxiesOverviewNotifierProvider, (_, next) {
+      if (_awaitingProfileList && next.hasValue) {
+        setState(() => _awaitingProfileList = false);
+      }
+    });
+
     return Scaffold(
       backgroundColor: p.canvas,
       body: Column(
@@ -101,6 +125,9 @@ class _NexaServersPageState extends ConsumerState<NexaServersPage> {
                       ),
                     ),
                     data: (group) {
+                      if (_awaitingProfileList) {
+                        return Center(child: CircularProgressIndicator(strokeWidth: 2, color: p.accent));
+                      }
                       if (group == null) {
                         return NexaEmptyState(
                           icon: Icons.dns_outlined,
@@ -167,6 +194,8 @@ class _ServersBody extends ConsumerWidget {
     bool matches(OutboundInfo item) =>
         q.isEmpty || item.name.toLowerCase().contains(q) || item.typeWithoutStatus.toLowerCase().contains(q);
     var listed = all.where(matches).toList();
+    // Default order (All), and the tie-break order for the other views, is A–Z.
+    listed.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     if (sort == _ServerSort.favorites) listed = listed.where((item) => favorites.contains(item.tag)).toList();
     if (sort == _ServerSort.fastest) {
       listed.sort((a, b) {
@@ -374,7 +403,7 @@ class _GoalRow extends ConsumerWidget {
   }
 }
 
-class _ServerRow extends StatelessWidget {
+class _ServerRow extends ConsumerWidget {
   const _ServerRow({
     super.key,
     required this.item,
@@ -393,7 +422,8 @@ class _ServerRow extends StatelessWidget {
   final VoidCallback onToggleFavorite;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(translationsProvider).requireValue;
     final p = context.nexa;
     final text = Theme.of(context).textTheme;
     final delay = item.urlTestDelay;
@@ -409,7 +439,7 @@ class _ServerRow extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${item.name}${type.isEmpty ? '' : ', $type'}${pingValid ? ', $delay ms' : ''}',
+      label: '${item.name}${type.isEmpty ? '' : ', $type'}, ${pingValid ? '$delay ms' : t.nexa.servers.pingUnknown}',
       child: AnimatedContainer(
         duration: NexaTokens.motion(context, NexaTokens.fast),
         curve: NexaTokens.easeOut,
@@ -461,7 +491,10 @@ class _ServerRow extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            if (active) ...[const SizedBox(width: 6), NexaBadge('LIVE', tone: NexaBadgeTone.ok)],
+                            if (active) ...[
+                              const SizedBox(width: 6),
+                              NexaBadge(t.nexa.servers.live, tone: NexaBadgeTone.ok),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 1),
@@ -489,10 +522,14 @@ class _ServerRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 4),
-                  NexaBadge(pingValid || delay == 0 ? nexaFormatPing(delay) : '—', tone: pingTone),
+                  Tooltip(
+                    message: pingValid ? '$delay ms' : t.nexa.servers.pingUnknown,
+                    excludeFromSemantics: true,
+                    child: NexaBadge(pingValid ? nexaFormatPing(delay) : '—', tone: pingTone),
+                  ),
                   NexaIconButton(
                     icon: favorite ? Icons.star_rounded : Icons.star_border_rounded,
-                    tooltip: favorite ? 'Remove from favorites' : 'Add to favorites',
+                    tooltip: favorite ? t.nexa.servers.unfavorite : t.nexa.servers.favorite,
                     selected: favorite,
                     color: favorite ? p.warn : p.textMuted,
                     size: 30,

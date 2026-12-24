@@ -312,13 +312,7 @@ class _ReportDialogState extends ConsumerState<_ReportDialog> {
           .read(diagnosticsExporterProvider)
           .export(description: _description.text, unencrypted: true);
       // a phone's share sheet would send it to another app
-      await saveFileAs(
-        copy.file,
-        t: t,
-        notifications: notifications,
-        saveOnPhone: true,
-        mimeType: _reportMimeType,
-      );
+      await saveFileAs(copy.file, t: t, notifications: notifications, saveOnPhone: true, mimeType: _reportMimeType);
     } catch (e, stack) {
       _log.error('preparing the unencrypted copy failed: $e', e, stack);
     }
@@ -1507,7 +1501,7 @@ Uri githubIssueUrl({
       if (text.isNotEmpty)
         'problem': text.length > 1500 ? '${text.substring(0, 1500)}…' : text
       else if (crash != null)
-        'problem': closedByDevice ? crash.headline : 'Hiddify crashed: ${crash.headline}',
+        'problem': closedByDevice ? crash.headline : '${Constants.appName} crashed: ${crash.headline}',
       if (crash != null) 'logs': crash.text,
       'additional': 'Diagnostics report:\n',
     },

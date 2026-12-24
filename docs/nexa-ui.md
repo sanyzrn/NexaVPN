@@ -11,28 +11,43 @@ notifiers and settings; no page in this layer starts the core or builds a config
   screen with no account, sign-in or onboarding. Import deep links still open the add-profile
   sheet. The `IntroPage` widget and its tests stay in the tree; nothing routes to it.
 - **Shell.** `MyAdaptiveLayout` renders a 74 px icon rail on tablet/desktop and a four-item dock on
-  mobile: Connect, Servers, Settings, Logs (plus Connections on wide screens). Destinations carry
-  their branch index, so the mobile dock skips the hidden `connections` branch without shifting
-  selection. `getNameOfBranch` / `getIndexOfBranch` use the same five-branch map on every
-  breakpoint; the `connections` branch still exists on mobile but has no button.
+  mobile: Connect, Servers, Settings, Logs; wide screens also show Connections. The real routing
+  config has four branches on mobile (`home`, `servers`, `settings`, `logs`) and five on wide
+  screens (with `connections`). `getNameOfBranch` and `getIndexOfBranch` are breakpoint-aware, and
+  every destination carries its branch name, so the dock and rail always select the right branch.
+  Resizing across the breakpoint keeps the current page and only adds or removes Connections.
 - **Connect** (`NexaConnectPage`): power orb (`NexaPowerOrb`) bound to
   `ConnectionNotifier.toggleConnection`; state text and tones from `ConnectionStatus`; the active
-  server card shows the `ActiveProxyNotifier` outbound; session traffic and duration come from
-  `StatsNotifier`; Connection details fold out download/upload/total, session, mode, port and
+  server card shows the `ActiveProxyNotifier` outbound; session traffic comes from `StatsNotifier`.
+  The hero says "Protected" only when the tunnel is connected and `connectionHealthProvider`
+  reports both the user's pick and the chain hop as healthy; a dead pick or hop shows its health
+  label in amber, and unknown or untested health says "Connected". With
+  `ConfigOptions.killSwitchHoldToStop`, stopping needs a 1,500 ms hold with a closing ring; a
+  normal long press does nothing, and a short tap shows the hint instead of disconnecting. The
+  session start lives in `connectionSessionStartProvider` (app lifetime), so the timer survives
+  leaving and reopening the page; a tunnel that was already up when first seen has no known start
+  and shows a dash. Connection details fold out download/upload/total, session, mode, port and
   connection tests (ping via `ActiveProxyNotifier.urlTest`); the quick row opens the existing
   quick-settings, network-check and leak-test sheets, and Connections. A failure shows its
   `ConnectionFailure` through the existing alert dialog.
 - **Servers** (`NexaServersPage`): reads `ProxiesOverviewNotifier`; search and the All / Fastest /
-  Favorites segments filter in memory; choosing a row calls `changeProxy`; Refresh pings with
-  `urlTest`. Favorites are an app-only preference (`Preferences.nexaFavoriteServers`) and are
-  never sent to the core or a profile export. Smart connect goals use the existing `DefaultProxy`
-  modes (`chooseAutoMode`). Until the core runs, the page shows an empty state that points to
-  Connect.
+  Favorites segments filter in memory. All defaults to A–Z; Fastest puts valid measured latency
+  first and unknown latency last, with a dash and a "Latency not measured" label for unknown
+  pings. Switching profile clears the search and sort, and the page hides the old group until
+  the core sends the new profile's list, so no stale server or ping stays on screen. Choosing a row calls
+  `changeProxy`; Refresh pings with `urlTest`. Favorites are an app-only preference
+  (`Preferences.nexaFavoriteServers`) and are never sent to the core or a profile export. Smart
+  connect goals use the existing `DefaultProxy` modes (`chooseAutoMode`). Until the core runs, the
+  page shows an empty state that points to Connect.
 - **Settings** (`NexaSettingsPage`): collapsible groups that link to the existing settings pages
   (General, Inbound and port, Routing, DNS, TLS tricks, Smart connect, Split tunneling, Free
   providers and chain, Advanced), plus direct controls that already exist: theme mode
-  (`themePreferencesProvider`), language (`Preferences.locale`), kill switch, profiles import and
-  export. The top bar theme button toggles light and dark.
+  (`themePreferencesProvider`), language (`Preferences.locale`), kill switch, and options
+  import/export/reset. The kill switch switch calls `setKillSwitch` from
+  `kill_switch_controls.dart`, so it keeps the warning dialog, VPN-mode change, core sync and
+  firewall release. Options keep clipboard/file import (confirmed), anonymous export, full export
+  with private values (confirmed) and reset (confirmed); iOS/macOS also show Reset VPN profile
+  when a profile exists. The top bar theme button toggles light and dark.
 - **Providers** (`NexaProvidersPage`, route `/settings/providers`): the built-in engine runs the
   user's own profiles without an account. Psiphon and WARP link to the existing chain options.
   Windscribe and Firefox are listed as optional, future integrations with disabled switches and
@@ -49,7 +64,7 @@ notifiers and settings; no page in this layer starts the core or builds a config
 |---|---|
 | Colour tokens (dark/light) | `lib/core/theme/nexa_palette.dart` |
 | Theme builder | `lib/core/theme/app_theme.dart` (`AppTheme`) |
-| Shared widgets, tokens, sections, segmented control, switch, cards, buttons | `lib/core/widget/nexa/nexa_widgets.dart` |
+| Shared widgets (library + barrel import) | `lib/core/widget/nexa/nexa_widgets.dart`, split into `lib/core/widget/nexa/src/` (`nexa_tokens`, `nexa_brand`, `nexa_surfaces`, `nexa_controls`, `nexa_layout`) |
 | Power orb | `lib/core/widget/nexa/nexa_power_orb.dart` |
 | Top bar (brand, status chip, theme toggle, optional title/back) | `lib/core/widget/nexa/nexa_top_bar.dart` |
 | Formatters | `lib/core/utils/nexa_format.dart` |
@@ -59,6 +74,7 @@ notifiers and settings; no page in this layer starts the core or builds a config
 | Providers screen | `lib/features/providers/overview/nexa_providers_page.dart` |
 | Shell and branch mapping | `lib/core/router/adaptive_layout/my_adaptive_layout.dart`, `lib/core/router/go_router/routing_config_notifier.dart` |
 | Favorites preference | `lib/core/preferences/general_preferences.dart` (`nexaFavoriteServers`, key `nexa-favorite-servers`) |
+| Session start provider | `lib/features/connection/notifier/connection_session_provider.dart` (`connectionSessionStartProvider`, `nexaNowProvider`) |
 | Translations | `assets/translations/en.i18n.json`, `fa.i18n.json` (namespace `nexa`, plus `common.back`) |
 
 ## Rules and pitfalls
@@ -68,14 +84,18 @@ notifiers and settings; no page in this layer starts the core or builds a config
   `dart run slang`; never commit the generated files in `lib/gen/`.
 - Simulated states do not exist here: the screens render whatever the real notifiers report. The
   screenshots in `screenshots/` are widget-test renders with fake notifiers for review only.
-- Do not add a branch button without a matching route branch. If a branch is added, update
-  `_branchNames` in `routing_config_notifier.dart` and the `branchIndex` values in
-  `MyAdaptiveLayout`.
+- Do not add a branch button without a matching route branch. If a branch is added, update the
+  mobile and wide branch lists in `routing_config_notifier.dart` and the destination names in
+  `MyAdaptiveLayout`; the tests use the production router through
+  `test/features/nexa/nexa_app_harness.dart`.
 - Favorites are local UI state; do not move them into the core or into `ProfileEntity`.
 - Optional providers stay disabled until a real integration exists; do not make their switches
   interactive or add credentials for them.
 - Tests (hand-written fakes in `test/features/nexa/nexa_test_fakes.dart`):
   `test/core/utils/nexa_format_test.dart`, `test/core/widget/nexa_widgets_test.dart`,
-  `test/features/nexa/nexa_pages_test.dart`, `test/features/nexa/nexa_shell_test.dart`. The
-  screenshot harness is `test/nexa_screenshots_test.dart` (`flutter test test/nexa_screenshots_test.dart`,
-  writes PNGs to `screenshots/`).
+  `test/features/nexa/nexa_pages_test.dart`, `test/features/nexa/nexa_shell_test.dart` (production
+  routing, all destinations, back, nested settings, resize), and
+  `test/features/nexa/nexa_regressions_test.dart` (kill switch warning/mode/firewall with isolated
+  fakes, 1,500 ms hold, health labels, session timer, server order/staleness). The screenshot
+  harness is `test/nexa_screenshots_test.dart` (`flutter test test/nexa_screenshots_test.dart`,
+  writes PNGs to `screenshots/` for both themes, Persian RTL and mobile/desktop).

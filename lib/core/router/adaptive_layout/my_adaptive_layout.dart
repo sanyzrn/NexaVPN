@@ -45,14 +45,17 @@ class MyAdaptiveLayout extends HookConsumerWidget {
       return () => HardwareKeyboard.instance.removeHandler(handler);
     }, [isMobileBreakpoint, navigationShell.currentIndex]);
 
-    // The branch index is carried on each destination: on mobile the
-    // 'connections' branch (index 2) is hidden, so list position != branch.
+    // Each destination names its branch and asks the routing map for its
+    // index: on mobile the 'connections' branch does not exist, so 'settings'
+    // and 'logs' sit at 2 and 3 there and at 3 and 4 on wide layouts.
+    _NexaDestination dest(String name, IconData icon, String label) =>
+        _NexaDestination(icon, label, name, getIndexOfBranch(isMobileBreakpoint, name));
     final destinations = <_NexaDestination>[
-      _NexaDestination(Icons.power_settings_new_rounded, t.nexa.nav.connect, 0),
-      _NexaDestination(Icons.public_rounded, t.nexa.nav.servers, 1),
-      if (!isMobileBreakpoint) _NexaDestination(Icons.swap_vert_rounded, t.nexa.nav.connections, 2),
-      _NexaDestination(Icons.settings_rounded, t.nexa.nav.settings, 3),
-      _NexaDestination(Icons.terminal_rounded, t.nexa.nav.logs, 4),
+      dest('home', Icons.power_settings_new_rounded, t.nexa.nav.connect),
+      dest('servers', Icons.public_rounded, t.nexa.nav.servers),
+      if (!isMobileBreakpoint) dest('connections', Icons.swap_vert_rounded, t.nexa.nav.connections),
+      dest('settings', Icons.settings_rounded, t.nexa.nav.settings),
+      dest('logs', Icons.terminal_rounded, t.nexa.nav.logs),
     ];
 
     void onTap(int branchIndex) {
@@ -117,9 +120,10 @@ class MyAdaptiveLayout extends HookConsumerWidget {
 }
 
 class _NexaDestination {
-  const _NexaDestination(this.icon, this.label, this.branchIndex);
+  const _NexaDestination(this.icon, this.label, this.name, this.branchIndex);
   final IconData icon;
   final String label;
+  final String name;
   final int branchIndex;
 }
 
@@ -170,7 +174,7 @@ class _RailDestination extends StatelessWidget {
     final p = context.nexa;
     final duration = NexaTokens.motion(context, NexaTokens.fast);
     return Semantics(
-      key: ValueKey('nexa-dest-${destination.branchIndex}'),
+      key: ValueKey('nexa-dest-${destination.name}'),
       button: true,
       selected: selected,
       label: destination.label,
@@ -282,7 +286,7 @@ class _DockDestination extends StatelessWidget {
     final p = context.nexa;
     final duration = NexaTokens.motion(context, NexaTokens.fast);
     return Semantics(
-      key: ValueKey('nexa-dest-${destination.branchIndex}'),
+      key: ValueKey('nexa-dest-${destination.name}'),
       button: true,
       selected: selected,
       label: destination.label,
