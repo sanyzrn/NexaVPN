@@ -162,6 +162,13 @@ abstract class Preferences {
   /// build joins it once and the user can still leave it.
   static final betaUpdatesJoinedBy = PreferencesNotifier.create<String, String>("beta_updates_joined_by", "");
 
+  /// Server tags the user starred on the redesigned Servers screen. App-only:
+  /// never sent to the core and never part of the exported options.
+  static final nexaFavoriteServers = PreferencesNotifier.create<List<String>, List<String>>(
+    "nexa-favorite-servers",
+    <String>[],
+  );
+
   static final startedByUser = PreferencesNotifier.create<bool, bool>("started_by_user", false);
 
   static final storeReviewedByUser = PreferencesNotifier.create<bool, bool>("store_reviewed_by_user", false);

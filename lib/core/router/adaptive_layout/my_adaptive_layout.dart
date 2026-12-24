@@ -3,31 +3,26 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/constants.dart';
-import 'package:hiddify/core/router/adaptive_layout/shell_route_action.dart';
-import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.dart';
 import 'package:hiddify/core/router/go_router/routing_config_notifier.dart';
-import 'package:hiddify/features/stats/widget/side_bar_stats_overview.dart';
+import 'package:hiddify/core/widget/nexa/nexa_widgets.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// The NexaVPN application shell: a compact navigation dock on phones and a slim
+/// icon rail on wider windows. It owns the system back press and the keyboard
+/// focus switch between the navigation and the page content.
 class MyAdaptiveLayout extends HookConsumerWidget {
-  const MyAdaptiveLayout({
-    super.key,
-    required this.navigationShell,
-    required this.isMobileBreakpoint,
-    required this.showProfilesAction,
-  });
-  // managed by go router(Shell Route)
+  const MyAdaptiveLayout({super.key, required this.navigationShell, required this.isMobileBreakpoint});
+
   final StatefulNavigationShell navigationShell;
   final bool isMobileBreakpoint;
-  final bool showProfilesAction;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(translationsProvider).requireValue;
-    // focus switch management
-    final primaryFocusHash = useState<int?>(null);
+    final p = context.nexa;
     final navScopeNode = useFocusScopeNode();
+    final primaryFocusHash = useState<int?>(null);
     useEffect(() {
       bool handler(KeyEvent event) {
         final arrows = isMobileBreakpoint ? KeyboardConst.verticalArrows : KeyboardConst.horizontalArrows;
@@ -35,13 +30,11 @@ class MyAdaptiveLayout extends HookConsumerWidget {
         if (event is KeyDownEvent) {
           primaryFocusHash.value = FocusManager.instance.primaryFocus.hashCode;
         } else {
-          // focus node does not change => true.
           if (primaryFocusHash.value == FocusManager.instance.primaryFocus.hashCode) {
             if (branchesScope.values.any((node) => node.hasFocus)) {
               navScopeNode.requestFocus();
             } else if (navScopeNode.hasFocus) {
-              branchesScope[getNameOfBranch(isMobileBreakpoint, showProfilesAction, navigationShell.currentIndex)]
-                  ?.requestFocus();
+              branchesScope[getNameOfBranch(isMobileBreakpoint, navigationShell.currentIndex)]?.requestFocus();
             }
           }
         }
@@ -49,42 +42,37 @@ class MyAdaptiveLayout extends HookConsumerWidget {
       }
 
       HardwareKeyboard.instance.addHandler(handler);
-      return () {
-        HardwareKeyboard.instance.removeHandler(handler);
-      };
-    }, [isMobileBreakpoint, showProfilesAction, navigationShell.currentIndex]);
-    // Owns the system back press for the whole shell.
-    //
-    // It has to sit here, on the visible shell, and nowhere else. A PopScope
-    // inside a branch stays mounted after the user leaves that branch, and go
-    // router then lets it answer presses meant for another branch, which locks
-    // the back button for good (flutter/flutter#193098).
-    //
-    // canPop is always false so the platform always routes the press to us.
-    // Otherwise Android closes the app without calling into Flutter at all, and
-    // no callback of ours ever runs. A press that a branch can handle is popped
-    // by go router before it reaches here, so this only sees presses at the
-    // root of a branch.
+      return () => HardwareKeyboard.instance.removeHandler(handler);
+    }, [isMobileBreakpoint, navigationShell.currentIndex]);
+
+    // The branch index is carried on each destination: on mobile the
+    // 'connections' branch (index 2) is hidden, so list position != branch.
+    final destinations = <_NexaDestination>[
+      _NexaDestination(Icons.power_settings_new_rounded, t.nexa.nav.connect, 0),
+      _NexaDestination(Icons.public_rounded, t.nexa.nav.servers, 1),
+      if (!isMobileBreakpoint) _NexaDestination(Icons.swap_vert_rounded, t.nexa.nav.connections, 2),
+      _NexaDestination(Icons.settings_rounded, t.nexa.nav.settings, 3),
+      _NexaDestination(Icons.terminal_rounded, t.nexa.nav.logs, 4),
+    ];
+
+    void onTap(int branchIndex) {
+      navigationShell.goBranch(branchIndex, initialLocation: branchIndex == navigationShell.currentIndex);
+    }
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        final homeIndex = getIndexOfBranch(isMobileBreakpoint, showProfilesAction, 'home');
+        final homeIndex = getIndexOfBranch(isMobileBreakpoint, 'home');
         if (navigationShell.currentIndex != homeIndex) {
-          // on another branch: go home instead of closing the app
           navigationShell.goBranch(homeIndex);
         } else {
-          // already home: this is the way out of the app
           SystemNavigator.pop();
         }
       },
-      // Keeps the claim above alive on the platform side.
-      //
-      // Every branch navigator broadcasts whether it can handle a back press,
-      // and the last broadcast wins. Popping a page inside a branch leaves it
-      // reporting "cannot handle", which reaches Android and makes it close the
-      // app on the next press without ever calling Flutter. The PopScope above
-      // always handles the press, so that report is wrong: replace it.
+      // Keeps the back-press claim alive on the platform side (see the
+      // explanation in the previous layout; go_router branch navigators report
+      // "cannot handle" after a pop, which made Android close the app).
       child: NotificationListener<NavigationNotification>(
         onNotification: (notification) {
           if (notification.canHandlePop) return false;
@@ -92,45 +80,32 @@ class MyAdaptiveLayout extends HookConsumerWidget {
           return true;
         },
         child: Material(
+          color: p.canvas,
           child: Scaffold(
+            backgroundColor: p.canvas,
             body: isMobileBreakpoint
                 ? navigationShell
                 : Row(
                     children: [
                       FocusScope(
                         node: navScopeNode,
-                        child: NavigationRail(
-                          extended: Breakpoint(context).isDesktop(),
-                          destinations: _navRailDests(_actions(t, showProfilesAction, isMobileBreakpoint)),
+                        child: _NexaRail(
+                          destinations: destinations,
                           selectedIndex: navigationShell.currentIndex,
-                          onDestinationSelected: (index) => _onTap(context, index),
-                          trailing: Breakpoint(context).isDesktop()
-                              ? const Expanded(
-                                  child: Align(
-                                    alignment: Alignment.bottomCenter,
-                                    child: SizedBox(width: 220, child: SideBarStatsOverview()),
-                                  ),
-                                )
-                              : null,
+                          onTap: onTap,
                         ),
                       ),
-                      // Keeps the rail visible to screen readers (#2097).
-                      //
-                      // Every page route draws a modal barrier, and its
-                      // BlockSemantics drops all the semantics painted before
-                      // it, up to the nearest container. Without this boundary
-                      // that reached the rail, so NVDA saw no sidebar at all
-                      // (flutter/flutter#135656).
+                      // Keeps the rail visible to screen readers behind modal barriers.
                       Expanded(child: Semantics(container: true, child: navigationShell)),
                     ],
                   ),
             bottomNavigationBar: isMobileBreakpoint
                 ? FocusScope(
                     node: navScopeNode,
-                    child: NavigationBar(
-                      selectedIndex: navigationShell.currentIndex <= 1 ? navigationShell.currentIndex : 0,
-                      destinations: _navDests(_actions(t, showProfilesAction, isMobileBreakpoint)),
-                      onDestinationSelected: (index) => _onTap(context, index),
+                    child: _NexaDock(
+                      destinations: destinations,
+                      selectedIndex: navigationShell.currentIndex,
+                      onTap: onTap,
                     ),
                   )
                 : null,
@@ -139,22 +114,219 @@ class MyAdaptiveLayout extends HookConsumerWidget {
       ),
     );
   }
+}
 
-  // shell route action onTap
-  void _onTap(BuildContext context, int index) {
-    navigationShell.goBranch(index, initialLocation: index == navigationShell.currentIndex);
+class _NexaDestination {
+  const _NexaDestination(this.icon, this.label, this.branchIndex);
+  final IconData icon;
+  final String label;
+  final int branchIndex;
+}
+
+class _NexaRail extends StatelessWidget {
+  const _NexaRail({required this.destinations, required this.selectedIndex, required this.onTap});
+
+  final List<_NexaDestination> destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.nexa;
+    return Container(
+      width: 74,
+      decoration: BoxDecoration(
+        color: p.shell,
+        border: BorderDirectional(end: BorderSide(color: p.border)),
+      ),
+      child: SafeArea(
+        child: Column(
+          children: [
+            const SizedBox(height: 12),
+            const NexaBrand(compact: true),
+            const SizedBox(height: 12),
+            for (var i = 0; i < destinations.length; i++)
+              _RailDestination(
+                destination: destinations[i],
+                selected: destinations[i].branchIndex == selectedIndex,
+                onTap: () => onTap(destinations[i].branchIndex),
+              ),
+          ],
+        ),
+      ),
+    );
   }
+}
 
-  List<ShellRouteAction> _actions(Translations t, bool showProfilesAction, bool isMobileBreakpoint) => [
-    ShellRouteAction(Icons.power_settings_new_rounded, t.pages.home.title),
-    if (showProfilesAction && !isMobileBreakpoint) ShellRouteAction(Icons.view_list_rounded, t.pages.profiles.title),
-    if (!isMobileBreakpoint) ShellRouteAction(Icons.swap_vert_rounded, t.pages.connections.title),
-    ShellRouteAction(Icons.settings_rounded, t.pages.settings.title),
-    if (!isMobileBreakpoint) ShellRouteAction(Icons.description_rounded, t.pages.logs.title),
-  ];
+class _RailDestination extends StatelessWidget {
+  const _RailDestination({required this.destination, required this.selected, required this.onTap});
 
-  List<NavigationDestination> _navDests(List<ShellRouteAction> actions) =>
-      actions.map((e) => NavigationDestination(icon: Icon(e.icon), label: e.title)).toList();
-  List<NavigationRailDestination> _navRailDests(List<ShellRouteAction> actions) =>
-      actions.map((e) => NavigationRailDestination(icon: Icon(e.icon), label: Text(e.title))).toList();
+  final _NexaDestination destination;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.nexa;
+    final duration = NexaTokens.motion(context, NexaTokens.fast);
+    return Semantics(
+      key: ValueKey('nexa-dest-${destination.branchIndex}'),
+      button: true,
+      selected: selected,
+      label: destination.label,
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: Tooltip(
+          message: destination.label,
+          excludeFromSemantics: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(11),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTap,
+                hoverColor: p.surfaceHover,
+                child: SizedBox(
+                  height: 52,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AnimatedContainer(
+                        duration: duration,
+                        curve: NexaTokens.easeOut,
+                        width: 34,
+                        height: 25,
+                        decoration: BoxDecoration(
+                          color: selected ? p.accentDim : Colors.transparent,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: selected ? p.accentGlow : Colors.transparent),
+                        ),
+                        child: Icon(destination.icon, size: 17, color: selected ? p.accent : p.textSecondary),
+                      ),
+                      const SizedBox(height: 3),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Text(
+                          destination.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            fontSize: 9.5,
+                            letterSpacing: 0,
+                            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                            color: selected ? p.accent : p.textMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NexaDock extends StatelessWidget {
+  const _NexaDock({required this.destinations, required this.selectedIndex, required this.onTap});
+
+  final List<_NexaDestination> destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.nexa;
+    return Container(
+      decoration: BoxDecoration(
+        color: p.shell,
+        border: Border(top: BorderSide(color: p.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 56,
+          child: Row(
+            children: [
+              for (var i = 0; i < destinations.length; i++)
+                Expanded(
+                  child: _DockDestination(
+                    destination: destinations[i],
+                    selected: destinations[i].branchIndex == selectedIndex,
+                    onTap: () => onTap(destinations[i].branchIndex),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DockDestination extends StatelessWidget {
+  const _DockDestination({required this.destination, required this.selected, required this.onTap});
+
+  final _NexaDestination destination;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.nexa;
+    final duration = NexaTokens.motion(context, NexaTokens.fast);
+    return Semantics(
+      key: ValueKey('nexa-dest-${destination.branchIndex}'),
+      button: true,
+      selected: selected,
+      label: destination.label,
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedContainer(
+                  duration: duration,
+                  curve: NexaTokens.easeOut,
+                  width: 38,
+                  height: 25,
+                  decoration: BoxDecoration(
+                    color: selected ? p.accentDim : Colors.transparent,
+                    borderRadius: BorderRadius.circular(NexaTokens.pill),
+                    border: Border.all(color: selected ? p.accentGlow : Colors.transparent),
+                  ),
+                  child: Icon(destination.icon, size: 17, color: selected ? p.accent : p.textSecondary),
+                ),
+                const SizedBox(height: 3),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    destination.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontSize: 10,
+                      letterSpacing: 0,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      color: selected ? p.accent : p.textMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

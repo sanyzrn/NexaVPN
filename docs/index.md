@@ -27,6 +27,8 @@ and name; when a page and the code disagree, the code is right and the page need
   command, and the recovery after sleep.
 - [Global hotkeys](hotkeys.md): keyboard shortcuts to connect or disconnect and to switch the
   service mode from any app (Windows, macOS, Linux on X11).
+- [NexaVPN UI](nexa-ui.md): the NexaVPN design system and the Connect, Servers, Settings and
+  Providers screens, the compact shell, local server favorites and why the app opens on Connect.
 
 ## Other pages
 
