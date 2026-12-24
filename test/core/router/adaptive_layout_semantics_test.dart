@@ -41,14 +41,14 @@ void main() {
       initialLocation: '/home',
       routes: [
         StatefulShellRoute.indexedStack(
-          builder: (_, _, shell) =>
-              MyAdaptiveLayout(navigationShell: shell, isMobileBreakpoint: mobile, showProfilesAction: false),
+          builder: (_, _, shell) => MyAdaptiveLayout(navigationShell: shell, isMobileBreakpoint: mobile),
           branches: [
             branch('/home'),
-            // the side menu has Connections between Home and Settings; a phone has it under Home
+            branch('/servers'),
+            // the side rail has Connections between Servers and Settings; a phone has it under Connect
             if (!mobile) branch('/connections'),
             branch('/settings'),
-            if (!mobile) branch('/logs'),
+            branch('/logs'),
           ],
         ),
       ],
@@ -71,7 +71,7 @@ void main() {
   // The semantics node of a navigation destination: the one whose label holds
   // the page title, and which can be tapped.
   SemanticsFinder destination(String title) => find.semantics.byPredicate(
-    (node) => node.label.contains(title) && node.getSemanticsData().hasAction(SemanticsAction.tap),
+    (node) => node.label == title && node.getSemanticsData().hasAction(SemanticsAction.tap),
     describeMatch: (_) => 'destination "$title"',
   );
 
@@ -79,11 +79,11 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpShell(tester, size: const Size(700, 800), mobile: false);
 
-    for (final title in ['Home', 'Connections', 'Settings', 'Logs']) {
+    for (final title in ['Connect', 'Servers', 'Connections', 'Settings', 'Logs']) {
       expect(destination(title), findsOne, reason: '$title is missing from the semantics tree');
     }
     expect(destination('About'), findsNothing);
-    final selected = destination('Home').evaluate().single;
+    final selected = destination('Connect').evaluate().single;
     expect(selected.getSemanticsData().flagsCollection.isSelected, Tristate.isTrue);
     // the page content stays reachable too
     expect(find.semantics.byLabel('page /home'), findsOne);
@@ -106,7 +106,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpShell(tester, size: const Size(400, 800), mobile: true);
 
-    for (final title in ['Home', 'Settings']) {
+    for (final title in ['Connect', 'Servers', 'Settings', 'Logs']) {
       expect(destination(title), findsOne);
     }
     handle.dispose();
