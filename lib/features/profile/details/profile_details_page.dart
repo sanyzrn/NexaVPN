@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/model/failures.dart';
+import 'package:hiddify/core/widget/nexa/nexa_widgets.dart';
 import 'package:hiddify/features/profile/config_editor/widgets/config_editor.dart';
 import 'package:hiddify/features/profile/details/profile_details_notifier.dart';
 import 'package:hiddify/features/profile/details/profile_filter_section.dart';
@@ -64,30 +65,30 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
                 return KeyEventResult.ignored;
               },
             );
-            return Scaffold(
-              appBar: AppBar(
-                title: Text(t.pages.profileDetails.title),
-                actions: [
-                  TextButton.icon(
-                    onPressed: isLoading || !data.isDetailsChanged
-                        ? null
-                        : () async {
-                            if (!formKey.currentState!.validate()) {
-                              // the error is in the details, which an open search hides
-                              searching.value = false;
-                              return;
-                            }
-                            // save() shows its own success toast or error dialog; the page may be gone by
-                            // the time it ends, so nothing here touches ref after the await
-                            final success = await ref.read(provider.notifier).save();
-                            if (success && context.mounted) context.pop();
-                          },
-                    icon: const Icon(Icons.check),
-                    label: Text(t.common.save),
-                  ),
-                  const Gap(8),
-                ],
-              ),
+            return NexaSubpageScaffold(
+              title: t.pages.profileDetails.title,
+              backFallback: 'profiles',
+              actions: [
+                NexaButton(
+                  small: true,
+                  variant: NexaButtonVariant.accent,
+                  icon: Icons.check_rounded,
+                  label: t.common.save,
+                  onPressed: isLoading || !data.isDetailsChanged
+                      ? null
+                      : () async {
+                          if (!formKey.currentState!.validate()) {
+                            // the error is in the details, which an open search hides
+                            searching.value = false;
+                            return;
+                          }
+                          // save() shows its own success toast or error dialog; the page may be gone by
+                          // the time it ends, so nothing here touches ref after the await
+                          final success = await ref.read(provider.notifier).save();
+                          if (success && context.mounted) context.pop();
+                        },
+                ),
+              ],
               // The editor takes the room the details leave, so all of it is on screen: inside a page
               // that scrolled, the wheel over the editor scrolled only the editor and its end stayed
               // below the window. The details scroll on their own past half the height,
@@ -235,7 +236,8 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
                                   ListTile(
                                     title: Text(t.pages.profileDetails.form.adminPreference),
                                     subtitle: Text(switch (userOverride.adminPreference) {
-                                      UserAdminPreference.unset => t.pages.profileDetails.form.adminPreferenceAskEachTime,
+                                      UserAdminPreference.unset =>
+                                        t.pages.profileDetails.form.adminPreferenceAskEachTime,
                                       UserAdminPreference.preferAdmin =>
                                         t.pages.profileDetails.form.adminPreferencePreferAdmin,
                                       UserAdminPreference.preferNoAdmin =>
@@ -253,7 +255,8 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
                                           ),
                                     dense: true,
                                   ),
-                                if (PlatformUtils.isWindows || PlatformUtils.isLinux) const Divider(indent: 16, endIndent: 16),
+                                if (PlatformUtils.isWindows || PlatformUtils.isLinux)
+                                  const Divider(indent: 16, endIndent: 16),
                                 ListTile(
                                   title: Text(t.pages.profileDetails.lastUpdate),
                                   leading: const Icon(Icons.history_rounded),
@@ -369,21 +372,19 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
               ),
             );
           },
-          error: (error, stackTrace) => Scaffold(
-            appBar: AppBar(title: Text(t.pages.profileDetails.title)),
+          error: (error, stackTrace) => NexaSubpageScaffold(
+            title: t.pages.profileDetails.title,
+            backFallback: 'profiles',
             body: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.error_rounded),
-                  Text(t.presentShortError(error)),
-                  Text(error.toString()),
-                ],
+                children: [const Icon(Icons.error_rounded), Text(t.presentShortError(error)), Text(error.toString())],
               ),
             ),
           ),
-          loading: () => Scaffold(
-            appBar: AppBar(title: Text(t.pages.profileDetails.title)),
+          loading: () => NexaSubpageScaffold(
+            title: t.pages.profileDetails.title,
+            backFallback: 'profiles',
             body: const Center(child: CircularProgressIndicator()),
           ),
         );

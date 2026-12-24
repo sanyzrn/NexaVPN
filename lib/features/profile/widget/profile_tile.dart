@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
+import 'package:hiddify/core/widget/nexa/nexa_widgets.dart';
 import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/model/failures.dart';
 import 'package:hiddify/core/model/trusted_links.dart';
@@ -51,6 +52,7 @@ class ProfileTile extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(translationsProvider).requireValue;
     final theme = Theme.of(context);
+    final p = context.nexa;
 
     final selectActiveMutation = useMutation(
       initialOnFailure: (err) {
@@ -97,11 +99,12 @@ class ProfileTile extends HookConsumerWidget {
 
     final card = Card(
       margin: EdgeInsets.zero,
+      color: profile.active ? p.surfaceMuted : p.surface,
       shape: RoundedRectangleBorder(
-        side: profile.active ? BorderSide(color: theme.colorScheme.outline) : BorderSide.none,
+        side: BorderSide(color: profile.active ? p.accent : p.border, width: profile.active ? 1.2 : 1),
         borderRadius: showLinks ? ProfileTileConst.topOnlyBorderRadius : ProfileTileConst.cardBorderRadius,
       ),
-      elevation: profile.active ? 0 : 1,
+      elevation: 0,
       child: IntrinsicHeight(
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),

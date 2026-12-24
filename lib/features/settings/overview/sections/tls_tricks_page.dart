@@ -1,6 +1,7 @@
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/environment.dart';
 import 'package:hiddify/core/model/optional_range.dart';
+import 'package:hiddify/core/widget/nexa/nexa_widgets.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
 import 'package:hiddify/features/settings/widget/preference_tile.dart';
 import 'package:hiddify/utils/platform_utils.dart';
@@ -41,120 +42,145 @@ class TlsTricksPage extends HookConsumerWidget {
     final fakeTtl = spoofMethod == ConfigOptions.tlsSpoofFakeTtl;
     // an imported settings file may keep spaces around the name (the core trims them)
     final spoofSni = ref.watch(ConfigOptions.tlsSpoofSni).trim();
-    return Scaffold(
-      appBar: AppBar(title: Text(t.pages.settings.tlsTricks.title)),
-      body: ListView(
-        children: [
-          SwitchListTile.adaptive(
-            title: Text(t.pages.settings.tlsTricks.enable),
-            value: ref.watch(ConfigOptions.enableTlsFragment),
-            secondary: const Icon(Icons.content_cut_rounded),
-            onChanged: ref.read(ConfigOptions.enableTlsFragment.notifier).update,
-          ),
-          ChoicePreferenceWidget(
-            selected: ref.watch(ConfigOptions.fragmentPackets),
-            preferences: ref.watch(ConfigOptions.fragmentPackets.notifier),
-            choices: const ["tlshello", "1-1", "1-2", "1-3", "1-4", "1-5"],
-            title: t.pages.settings.tlsTricks.packets,
-            icon: Icons.layers_rounded,
-            presentChoice: (value) => _presentFragmentPackets(t, value),
-            enabled: canChangeOption,
-          ),
-          ValuePreferenceWidget(
-            value: ref.watch(ConfigOptions.tlsFragmentSize),
-            preferences: ref.watch(ConfigOptions.tlsFragmentSize.notifier),
-            title: t.pages.settings.tlsTricks.size,
-            icon: Icons.straighten_rounded,
-            inputToValue: OptionalRange.tryParse,
-            presentValue: (value) => value.present(t),
-            formatInputValue: (value) => value.format(),
-            enabled: canChangeOption,
-          ),
-          ValuePreferenceWidget(
-            value: ref.watch(ConfigOptions.tlsFragmentSleep),
-            preferences: ref.watch(ConfigOptions.tlsFragmentSleep.notifier),
-            title: t.pages.settings.tlsTricks.sleep,
-            icon: Icons.snooze_rounded,
-            inputToValue: OptionalRange.tryParse,
-            presentValue: (value) => value.present(t),
-            formatInputValue: (value) => value.format(),
-            enabled: canChangeOption,
-          ),
-          SwitchListTile.adaptive(
-            title: Text(t.pages.settings.tlsTricks.mixedSniCase.enable),
-            value: ref.watch(ConfigOptions.enableTlsMixedSniCase),
-            secondary: const Icon(Icons.text_fields_rounded),
-            onChanged: canChangeOption ? ref.read(ConfigOptions.enableTlsMixedSniCase.notifier).update : null,
-          ),
-          SwitchListTile.adaptive(
-            title: Text(t.pages.settings.tlsTricks.padding.enable),
-            value: ref.watch(ConfigOptions.enableTlsPadding),
-            secondary: const Icon(Icons.expand_rounded),
-            onChanged: canChangeOption ? ref.read(ConfigOptions.enableTlsPadding.notifier).update : null,
-          ),
-          ValuePreferenceWidget(
-            value: ref.watch(ConfigOptions.tlsPaddingSize),
-            preferences: ref.watch(ConfigOptions.tlsPaddingSize.notifier),
-            title: t.pages.settings.tlsTricks.padding.size,
-            icon: Icons.straighten_rounded,
-            inputToValue: OptionalRange.tryParse,
-            presentValue: (value) => value.format(),
-            formatInputValue: (value) => value.format(),
-            enabled: canChangeOption,
-          ),
-          // SNI spoof does not hang on the fragment switch above: it is a trick of its own
-          ValuePreferenceWidget(
-            value: ref.watch(ConfigOptions.tlsSpoofSni),
-            preferences: ref.watch(ConfigOptions.tlsSpoofSni.notifier),
-            title: t.pages.settings.tlsTricks.spoof.sni,
-            icon: Icons.theater_comedy_rounded,
-            presentValue: (value) => value.trim().isEmpty ? t.pages.settings.tlsTricks.spoof.off : value.trim(),
-            inputToValue: (input) => input.trim(),
-            // the preference refuses anything else without a word: say it in the input dialog. Where
-            // the spoof is impossible, a name an imported settings file set can still be cleared
-            validateInput: (input) => ConfigOptions.isSpoofSni(input) && (spoofPossible || input.trim().isEmpty),
-            enabled: spoofPossible || spoofSni.isNotEmpty,
-          ),
-          ChoicePreferenceWidget(
-            selected: spoofMethod,
-            preferences: ref.watch(ConfigOptions.tlsSpoofMethod.notifier),
-            choices: spoofMethods.isEmpty ? ConfigOptions.tlsSpoofMethods : spoofMethods,
-            title: t.pages.settings.tlsTricks.spoof.method,
-            icon: Icons.alt_route_rounded,
-            presentChoice: (value) => value,
-            enabled: spoofPossible && spoofSni.isNotEmpty,
-          ),
-          ValuePreferenceWidget(
-            value: ref.watch(ConfigOptions.tlsSpoofTtl),
-            preferences: ref.watch(ConfigOptions.tlsSpoofTtl.notifier),
-            title: t.pages.settings.tlsTricks.spoof.ttl,
-            icon: Icons.route_rounded,
-            inputToValue: int.tryParse,
-            digitsOnly: true,
-            validateInput: (input) {
-              final ttl = int.tryParse(input);
-              return ttl != null && ttl >= 0 && ttl <= 255;
-            },
-            presentValue: (value) => value == 0 ? t.pages.settings.tlsTricks.spoof.ttlDefault : "$value",
-            enabled: fakeTtlPossible && fakeTtl && spoofSni.isNotEmpty,
-          ),
-          // with the raw-packet methods the core needs administrator/root rights, which the app never
-          // has on Android or iOS. On macOS the core never asks for them (NeedAdminBgService is
-          // Windows/Linux only): it has them only in VPN mode (system extension, root tunnel service).
-          // fake-ttl needs none, on Linux and Android
-          ListTile(
-            leading: Icon(fakeTtl && fakeTtlPossible ? Icons.info_outline_rounded : Icons.admin_panel_settings_rounded),
-            subtitle: Text(
-              fakeTtl && fakeTtlPossible
-                  ? t.pages.settings.tlsTricks.spoof.fakeTtlInfo
-                  : !rawSpoofPossible
-                  ? (fakeTtlPossible ? t.pages.settings.tlsTricks.spoof.useFakeTtl : t.pages.settings.tlsTricks.spoof.needsRoot)
-                  : PlatformUtils.isMacOS
-                  ? t.pages.settings.tlsTricks.spoof.needsVpnMode
-                  : t.pages.settings.tlsTricks.spoof.needsAdmin,
+    return NexaSubpageScaffold(
+      title: t.pages.settings.tlsTricks.title,
+      body: NexaPageBody(
+        maxWidth: 560,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NexaListGroup(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              children: [
+                SwitchListTile.adaptive(
+                  title: Text(t.pages.settings.tlsTricks.enable),
+                  value: ref.watch(ConfigOptions.enableTlsFragment),
+                  secondary: const Icon(Icons.content_cut_rounded),
+                  onChanged: ref.read(ConfigOptions.enableTlsFragment.notifier).update,
+                ),
+                ChoicePreferenceWidget(
+                  selected: ref.watch(ConfigOptions.fragmentPackets),
+                  preferences: ref.watch(ConfigOptions.fragmentPackets.notifier),
+                  choices: const ["tlshello", "1-1", "1-2", "1-3", "1-4", "1-5"],
+                  title: t.pages.settings.tlsTricks.packets,
+                  icon: Icons.layers_rounded,
+                  presentChoice: (value) => _presentFragmentPackets(t, value),
+                  enabled: canChangeOption,
+                ),
+                ValuePreferenceWidget(
+                  value: ref.watch(ConfigOptions.tlsFragmentSize),
+                  preferences: ref.watch(ConfigOptions.tlsFragmentSize.notifier),
+                  title: t.pages.settings.tlsTricks.size,
+                  icon: Icons.straighten_rounded,
+                  inputToValue: OptionalRange.tryParse,
+                  presentValue: (value) => value.present(t),
+                  formatInputValue: (value) => value.format(),
+                  enabled: canChangeOption,
+                ),
+                ValuePreferenceWidget(
+                  value: ref.watch(ConfigOptions.tlsFragmentSleep),
+                  preferences: ref.watch(ConfigOptions.tlsFragmentSleep.notifier),
+                  title: t.pages.settings.tlsTricks.sleep,
+                  icon: Icons.snooze_rounded,
+                  inputToValue: OptionalRange.tryParse,
+                  presentValue: (value) => value.present(t),
+                  formatInputValue: (value) => value.format(),
+                  enabled: canChangeOption,
+                ),
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 10),
+            NexaListGroup(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              children: [
+                SwitchListTile.adaptive(
+                  title: Text(t.pages.settings.tlsTricks.mixedSniCase.enable),
+                  value: ref.watch(ConfigOptions.enableTlsMixedSniCase),
+                  secondary: const Icon(Icons.text_fields_rounded),
+                  onChanged: canChangeOption ? ref.read(ConfigOptions.enableTlsMixedSniCase.notifier).update : null,
+                ),
+                SwitchListTile.adaptive(
+                  title: Text(t.pages.settings.tlsTricks.padding.enable),
+                  value: ref.watch(ConfigOptions.enableTlsPadding),
+                  secondary: const Icon(Icons.expand_rounded),
+                  onChanged: canChangeOption ? ref.read(ConfigOptions.enableTlsPadding.notifier).update : null,
+                ),
+                ValuePreferenceWidget(
+                  value: ref.watch(ConfigOptions.tlsPaddingSize),
+                  preferences: ref.watch(ConfigOptions.tlsPaddingSize.notifier),
+                  title: t.pages.settings.tlsTricks.padding.size,
+                  icon: Icons.straighten_rounded,
+                  inputToValue: OptionalRange.tryParse,
+                  presentValue: (value) => value.format(),
+                  formatInputValue: (value) => value.format(),
+                  enabled: canChangeOption,
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            NexaListGroup(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              children: [
+                // SNI spoof does not hang on the fragment switch above: it is a trick of its own
+                ValuePreferenceWidget(
+                  value: ref.watch(ConfigOptions.tlsSpoofSni),
+                  preferences: ref.watch(ConfigOptions.tlsSpoofSni.notifier),
+                  title: t.pages.settings.tlsTricks.spoof.sni,
+                  icon: Icons.theater_comedy_rounded,
+                  presentValue: (value) => value.trim().isEmpty ? t.pages.settings.tlsTricks.spoof.off : value.trim(),
+                  inputToValue: (input) => input.trim(),
+                  // the preference refuses anything else without a word: say it in the input dialog. Where
+                  // the spoof is impossible, a name an imported settings file set can still be cleared
+                  validateInput: (input) => ConfigOptions.isSpoofSni(input) && (spoofPossible || input.trim().isEmpty),
+                  enabled: spoofPossible || spoofSni.isNotEmpty,
+                ),
+                ChoicePreferenceWidget(
+                  selected: spoofMethod,
+                  preferences: ref.watch(ConfigOptions.tlsSpoofMethod.notifier),
+                  choices: spoofMethods.isEmpty ? ConfigOptions.tlsSpoofMethods : spoofMethods,
+                  title: t.pages.settings.tlsTricks.spoof.method,
+                  icon: Icons.alt_route_rounded,
+                  presentChoice: (value) => value,
+                  enabled: spoofPossible && spoofSni.isNotEmpty,
+                ),
+                ValuePreferenceWidget(
+                  value: ref.watch(ConfigOptions.tlsSpoofTtl),
+                  preferences: ref.watch(ConfigOptions.tlsSpoofTtl.notifier),
+                  title: t.pages.settings.tlsTricks.spoof.ttl,
+                  icon: Icons.route_rounded,
+                  inputToValue: int.tryParse,
+                  digitsOnly: true,
+                  validateInput: (input) {
+                    final ttl = int.tryParse(input);
+                    return ttl != null && ttl >= 0 && ttl <= 255;
+                  },
+                  presentValue: (value) => value == 0 ? t.pages.settings.tlsTricks.spoof.ttlDefault : "$value",
+                  enabled: fakeTtlPossible && fakeTtl && spoofSni.isNotEmpty,
+                ),
+                // with the raw-packet methods the core needs administrator/root rights, which the app never
+                // has on Android or iOS. On macOS the core never asks for them (NeedAdminBgService is
+                // Windows/Linux only): it has them only in VPN mode (system extension, root tunnel service).
+                // fake-ttl needs none, on Linux and Android
+                ListTile(
+                  leading: Icon(
+                    fakeTtl && fakeTtlPossible ? Icons.info_outline_rounded : Icons.admin_panel_settings_rounded,
+                  ),
+                  subtitle: Text(
+                    fakeTtl && fakeTtlPossible
+                        ? t.pages.settings.tlsTricks.spoof.fakeTtlInfo
+                        : !rawSpoofPossible
+                        ? (fakeTtlPossible
+                              ? t.pages.settings.tlsTricks.spoof.useFakeTtl
+                              : t.pages.settings.tlsTricks.spoof.needsRoot)
+                        : PlatformUtils.isMacOS
+                        ? t.pages.settings.tlsTricks.spoof.needsVpnMode
+                        : t.pages.settings.tlsTricks.spoof.needsAdmin,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

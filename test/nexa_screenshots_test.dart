@@ -205,6 +205,44 @@ void main() {
     );
   });
 
+  testWidgets('screenshots: settings subpages', (tester) async {
+    await _shotScreen(
+      tester,
+      name: 'settings_dns_dark',
+      size: mobile,
+      themeMode: AppThemeMode.dark,
+      location: '/settings/dns-options',
+    );
+    await _shotScreen(
+      tester,
+      name: 'settings_inbound_dark',
+      size: mobile,
+      themeMode: AppThemeMode.dark,
+      location: '/settings/inbound-options',
+    );
+    await _shotScreen(
+      tester,
+      name: 'settings_auto_select_dark',
+      size: mobile,
+      themeMode: AppThemeMode.dark,
+      location: '/settings/auto-select',
+    );
+    await _shotScreen(
+      tester,
+      name: 'settings_kill_switch_dark',
+      size: mobile,
+      themeMode: AppThemeMode.dark,
+      location: '/settings/kill-switch',
+    );
+    await _shotScreen(
+      tester,
+      name: 'settings_tls_light',
+      size: mobile,
+      themeMode: AppThemeMode.light,
+      location: '/settings/tls-tricks',
+    );
+  });
+
   testWidgets('screenshots: mobile light and Persian RTL', (tester) async {
     await _shotScreen(
       tester,

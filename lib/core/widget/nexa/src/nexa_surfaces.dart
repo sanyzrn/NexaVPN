@@ -50,6 +50,29 @@ class NexaCard extends StatelessWidget {
   }
 }
 
+/// A card that holds a group of setting rows (tiles, switches, fields).
+class NexaListGroup extends StatelessWidget {
+  const NexaListGroup({
+    super.key,
+    required this.children,
+    this.margin = EdgeInsets.zero,
+    this.padding = const EdgeInsets.symmetric(vertical: 4),
+  });
+
+  final List<Widget> children;
+  final EdgeInsetsGeometry margin;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return NexaCard(
+      margin: margin,
+      padding: padding,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: children),
+    );
+  }
+}
+
 /// A title with a muted caption. Small uppercase caption used inside cards.
 class NexaSectionLabel extends StatelessWidget {
   const NexaSectionLabel(this.text, {super.key, this.trailing});

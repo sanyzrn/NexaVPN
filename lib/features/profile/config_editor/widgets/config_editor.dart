@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:hiddify/core/localization/translations.dart';
+import 'package:hiddify/core/widget/nexa/nexa_widgets.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
 import 'package:hiddify/features/profile/add/phone_import/phone_import_notifier.dart';
@@ -221,7 +222,9 @@ class ConfigEditor extends HookConsumerWidget {
 
     Future<void> editJson() async {
       final text = await Navigator.of(context).push<String>(
-        MaterialPageRoute(builder: (_) => _ConfigJsonPage(json: doc.encode(), t: t)),
+        MaterialPageRoute(
+          builder: (_) => _ConfigJsonPage(json: doc.encode(), t: t),
+        ),
       );
       if (text == null) return;
       final parsed = ConfigDocument.tryParse(text);
@@ -263,11 +266,7 @@ class ConfigEditor extends HookConsumerWidget {
                   child: searching.value
                       ? TextField(
                           autofocus: true,
-                          decoration: InputDecoration(
-                            hintText: s.search,
-                            isDense: true,
-                            border: InputBorder.none,
-                          ),
+                          decoration: InputDecoration(hintText: s.search, isDense: true, border: InputBorder.none),
                           onChanged: (v) => query.value = v,
                         )
                       : Text.rich(
@@ -307,7 +306,10 @@ class ConfigEditor extends HookConsumerWidget {
           Expanded(
             child: switch (data) {
               AsyncError(:final error) => Center(
-                child: Padding(padding: const EdgeInsets.all(24), child: Text(s.loadFailed(error: '$error'))),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(s.loadFailed(error: '$error')),
+                ),
               ),
               _ when total == 0 => _EmptyState(onAdd: add, t: t),
               _ => ListView(
@@ -350,8 +352,7 @@ class ConfigEditor extends HookConsumerWidget {
                             onRemove: () => remove(kind, i),
                           ),
                     ],
-                  if (query.value.isNotEmpty &&
-                      !ConfigItemKind.values.any((kind) => doc.items(kind).any(matches)))
+                  if (query.value.isNotEmpty && !ConfigItemKind.values.any((kind) => doc.items(kind).any(matches)))
                     Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(s.noMatch(query: query.value), textAlign: TextAlign.center),
@@ -383,7 +384,9 @@ class _FilterNote extends StatelessWidget {
         children: [
           Icon(Icons.filter_alt_outlined, size: 16, color: color),
           const Gap(8),
-          Expanded(child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: color))),
+          Expanded(
+            child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: color)),
+          ),
         ],
       ),
     );
@@ -420,6 +423,7 @@ class _ItemCard extends StatelessWidget {
   final Translations t;
   final VoidCallback onTap;
   final VoidCallback onDuplicate;
+
   /// Null when the profile is protected: no Share item.
   final VoidCallback? onShare;
   final VoidCallback onRemove;
@@ -461,7 +465,10 @@ class _ItemCard extends StatelessWidget {
               padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 4, 10),
               child: Row(
                 children: [
-                  Opacity(opacity: faded, child: ProtocolAvatar(type: type, label: info.displayName)),
+                  Opacity(
+                    opacity: faded,
+                    child: ProtocolAvatar(type: type, label: info.displayName),
+                  ),
                   const Gap(12),
                   Expanded(
                     child: Column(
@@ -693,14 +700,17 @@ class _ConfigJsonPage extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final latest = useRef(json);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(t.pages.configEditor.jsonTitle),
-        actions: [
-          FilledButton(onPressed: () => Navigator.of(context).pop(latest.value), child: Text(t.common.done)),
-          const Gap(12),
-        ],
-      ),
+    return NexaSubpageScaffold(
+      title: t.pages.configEditor.jsonTitle,
+      backFallback: 'profiles',
+      actions: [
+        NexaButton(
+          small: true,
+          variant: NexaButtonVariant.accent,
+          label: t.common.done,
+          onPressed: () => Navigator.of(context).pop(latest.value),
+        ),
+      ],
       body: JsonEditor(
         json: json,
         expandedObjects: const ['outbounds', 'endpoints'],

@@ -1,6 +1,7 @@
 import 'package:dartx/dartx.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
+import 'package:hiddify/core/widget/nexa/nexa_widgets.dart';
 import 'package:hiddify/features/proxy/active/active_proxy_notifier.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
 import 'package:hiddify/features/settings/widget/preference_tile.dart';
@@ -20,45 +21,53 @@ class AutoSelectPage extends ConsumerWidget {
     final t = ref.watch(translationsProvider).requireValue;
     final a = t.pages.settings.autoSelect;
     final theme = Theme.of(context);
+    final p = context.nexa;
     final mode = ref.watch(ConfigOptions.defaultProxy);
-    return Scaffold(
-      appBar: AppBar(title: Text(a.title)),
-      body: ListView(
-        children: [
-          _Header(a.goal),
-          RadioGroup<DefaultProxy>(
-            groupValue: mode,
-            onChanged: (value) async {
-              if (value == null) return;
-              await ref.read(mainOutboundsNotifierProvider.notifier).chooseAutoMode(value);
-            },
-            child: Column(
+    return NexaSubpageScaffold(
+      title: a.title,
+      body: NexaPageBody(
+        maxWidth: 560,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Header(a.goal),
+            NexaListGroup(
+              padding: const EdgeInsets.symmetric(vertical: 4),
               children: [
-                for (final choice in DefaultProxy.values)
-                  RadioListTile<DefaultProxy>.adaptive(
-                    value: choice,
-                    // the goal's icon first and the radio last, so the text lines up with the other rows
-                    controlAffinity: ListTileControlAffinity.trailing,
-                    secondary: Icon(choice.icon),
-                    title: Text(choice.present(t)),
-                    subtitle: Text(choice.describe(t)),
+                RadioGroup<DefaultProxy>(
+                  groupValue: mode,
+                  onChanged: (value) async {
+                    if (value == null) return;
+                    await ref.read(mainOutboundsNotifierProvider.notifier).chooseAutoMode(value);
+                  },
+                  child: Column(
+                    children: [
+                      for (final choice in DefaultProxy.values)
+                        RadioListTile<DefaultProxy>.adaptive(
+                          value: choice,
+                          // the goal's icon first and the radio last, so the text lines up with the other rows
+                          controlAffinity: ListTileControlAffinity.trailing,
+                          secondary: Icon(choice.icon),
+                          title: Text(choice.present(t)),
+                          subtitle: Text(choice.describe(t)),
+                        ),
+                    ],
                   ),
+                ),
               ],
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Text(a.manualNote, style: theme.textTheme.bodySmall),
-          ),
-          const Divider(),
-          const _CheckIntervalTile(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Text(a.jitterNote, style: theme.textTheme.bodySmall),
-          ),
-          const Divider(),
-          const _RealSpeedTest(),
-        ],
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Text(a.manualNote, style: theme.textTheme.bodySmall?.copyWith(color: p.textSecondary)),
+            ),
+            NexaListGroup(padding: const EdgeInsets.symmetric(vertical: 4), children: const [_CheckIntervalTile()]),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Text(a.jitterNote, style: theme.textTheme.bodySmall?.copyWith(color: p.textSecondary)),
+            ),
+            NexaListGroup(padding: const EdgeInsets.symmetric(vertical: 4), children: const [_RealSpeedTest()]),
+          ],
+        ),
       ),
     );
   }
@@ -138,11 +147,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 4),
-      child: Text(text, style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary)),
-    );
+    return Padding(padding: const EdgeInsetsDirectional.fromSTEB(6, 10, 6, 5), child: NexaSectionLabel(text));
   }
 }
 

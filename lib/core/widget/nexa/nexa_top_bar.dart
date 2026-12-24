@@ -13,13 +13,30 @@ import 'package:material_ui/material_ui.dart';
 /// The shared top bar of the redesigned pages: brand, live connection chip,
 /// theme toggle and up to two page actions.
 class NexaTopBar extends ConsumerWidget {
-  const NexaTopBar({super.key, this.actions = const <Widget>[], this.title, this.showBack = false});
+  const NexaTopBar({
+    super.key,
+    this.actions = const <Widget>[],
+    this.title,
+    this.showBack = false,
+    this.backFallback = 'settings',
+    this.leading,
+    this.titleWidget,
+  });
 
   final List<Widget> actions;
 
   /// When set, shown instead of the brand (sub-pages opened from Settings).
   final String? title;
   final bool showBack;
+
+  /// Named route used when the page has nothing to pop back to.
+  final String backFallback;
+
+  /// Replaces the back button; for pages that ask before they close.
+  final Widget? leading;
+
+  /// Replaces the plain title text (for a title with a subtitle).
+  final Widget? titleWidget;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -56,8 +73,10 @@ class NexaTopBar extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          if (title != null) ...[
-            if (showBack)
+          if (title != null || titleWidget != null) ...[
+            if (leading != null)
+              leading!
+            else if (showBack)
               NexaIconButton(
                 icon: Icons.arrow_back_rounded,
                 tooltip: t.common.back,
@@ -65,17 +84,19 @@ class NexaTopBar extends ConsumerWidget {
                   if (context.canPop()) {
                     context.pop();
                   } else {
-                    context.goNamed('settings');
+                    context.goNamed(backFallback);
                   }
                 },
               ),
             Expanded(
-              child: Text(
-                title!,
-                style: Theme.of(context).textTheme.titleLarge,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child:
+                  titleWidget ??
+                  Text(
+                    title!,
+                    style: Theme.of(context).textTheme.titleLarge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
             ),
           ] else ...[
             Expanded(
