@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/core/localization/translations.dart';
+import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/features/connection/model/connection_status.dart';
 import 'package:hiddify/features/system_tray/desktop_status_badge.dart';
 import 'package:hiddify/features/system_tray/notifier/system_tray_notifier.dart';
@@ -68,7 +69,9 @@ void main() {
         badge: DesktopBadgeStatus.none,
         mode: ServiceMode.tun.presentShort(t),
       );
-      expect(tooltip, isNot(contains(t.pages.settings.inbound.shortServiceModes.tun)));
+      // Disconnected: no mode and no ping, only the app name and the state.
+      expect(tooltip, equals('${Constants.appName} - ${const ConnectionStatus.disconnected().present(t)}'));
+      expect(tooltip, isNot(contains('(${t.pages.settings.inbound.shortServiceModes.tun})')));
     });
   });
 }

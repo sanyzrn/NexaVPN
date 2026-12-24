@@ -14,8 +14,10 @@ import 'package:hiddify/core/widget/nexa/nexa_widgets.dart';
 import 'package:hiddify/features/connection/model/connection_failure.dart';
 import 'package:hiddify/features/connection/model/connection_status.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
+import 'package:hiddify/features/connection/notifier/connection_session_provider.dart';
 import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
 import 'package:hiddify/features/proxy/active/active_proxy_notifier.dart';
+import 'package:hiddify/features/proxy/model/connection_health.dart';
 import 'package:hiddify/features/proxy/model/proxy_entity.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
 import 'package:hiddify/features/stats/notifier/stats_notifier.dart';
@@ -33,35 +35,6 @@ class NexaConnectPage extends ConsumerStatefulWidget {
 }
 
 class _NexaConnectPageState extends ConsumerState<NexaConnectPage> {
-  DateTime? _since;
-  Duration _elapsed = Duration.zero;
-  Timer? _ticker;
-
-  @override
-  void initState() {
-    super.initState();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_since == null || !mounted) return;
-      setState(() => _elapsed = DateTime.now().difference(_since!));
-    });
-  }
-
-  @override
-  void dispose() {
-    _ticker?.cancel();
-    super.dispose();
-  }
-
-  void _syncSession(bool running) {
-    if (running && _since == null) {
-      _since = DateTime.now();
-      _elapsed = Duration.zero;
-    } else if (!running && _since != null) {
-      _since = null;
-      _elapsed = Duration.zero;
-    }
-  }
-
   Future<void> _toggle() async {
     final status = ref.read(connectionNotifierProvider).value;
     final notifier = ref.read(connectionNotifierProvider.notifier);
@@ -86,11 +59,6 @@ class _NexaConnectPageState extends ConsumerState<NexaConnectPage> {
     final t = ref.watch(translationsProvider).requireValue;
     final p = context.nexa;
 
-    ref.listen(connectionNotifierProvider.select((s) => s.value?.isRunning ?? false), (_, next) {
-      _syncSession(next);
-      if (next && _since != null) setState(() => _elapsed = Duration.zero);
-    });
-
     final statusAsync = ref.watch(connectionNotifierProvider);
     final status = statusAsync.value;
     final failure = switch (statusAsync) {
@@ -105,9 +73,33 @@ class _NexaConnectPageState extends ConsumerState<NexaConnectPage> {
     final stats = ref.watch(statsNotifierProvider).value;
     final mode = ref.watch(ConfigOptions.serviceMode);
     final mixedPort = ref.watch(ConfigOptions.mixedPort);
-    final killSwitch = ref.watch(ConfigOptions.killSwitch);
-    final killSwitchHold = ref.watch(ConfigOptions.killSwitchHold);
-    final holdToStop = killSwitch && killSwitchHold && running;
+    final sessionStart = ref.watch(connectionSessionStartProvider);
+    // Hold-to-stop matches the original button: it applies while the core has
+    // something to stop (connected, waiting, no proxies, connecting, reloading).
+    final canStop =
+        status is Connected ||
+        status is Waiting ||
+        status is NoAvailableProxies ||
+        status is Connecting ||
+        status is HotReloading;
+    final holdToStop = ref.watch(ConfigOptions.killSwitchHoldToStop) && canStop;
+
+    // Connected only says some server answers. The chain hop or the user's own
+    // pick can still be down, and without a tested path the traffic validity
+    // is unknown: claim "Protected" only when the whole path is confirmed.
+    final health = ref.watch(connectionHealthProvider);
+    final h = t.connection.health;
+    final chainName = health?.chain?.present(t) ?? '';
+    final degraded = connected && (health?.degraded ?? false);
+    final hopPending = connected && (health?.hopPending ?? false);
+    final protectedNow =
+        connected && health != null && health.pick == HealthState.ok && health.hopState == HealthState.ok;
+    final healthWarning = degraded || hopPending;
+    final healthLabel = degraded
+        ? (health!.pick == HealthState.failed ? h.pickDead : h.hopFailed(chain: chainName))
+        : hopPending
+        ? h.hopPending(chain: chainName)
+        : null;
 
     final busy =
         status is Connecting ||
@@ -118,13 +110,14 @@ class _NexaConnectPageState extends ConsumerState<NexaConnectPage> {
     final orbState = failure != null
         ? NexaOrbState.failed
         : connected
-        ? NexaOrbState.connected
+        ? (healthWarning ? NexaOrbState.degraded : NexaOrbState.connected)
         : busy
         ? NexaOrbState.busy
         : NexaOrbState.idle;
 
     final heroLabel = switch (status) {
-      Connected() => t.nexa.connect.protected,
+      Connected() when healthWarning => healthLabel!,
+      Connected() => protectedNow ? t.nexa.connect.protected : t.connection.connected,
       Connecting() => t.connection.connecting,
       Waiting() => t.connection.waiting,
       NoAvailableProxies() => t.connection.noAvailableProxies,
@@ -133,6 +126,11 @@ class _NexaConnectPageState extends ConsumerState<NexaConnectPage> {
       _ when failure != null => t.connection.failed,
       _ => t.nexa.connect.notConnected,
     };
+    final heroColor = failure != null
+        ? p.danger
+        : connected
+        ? (healthWarning ? p.warn : (protectedNow ? p.accent : p.text))
+        : p.text;
     final orbLabel = switch (status) {
       Connected() || Waiting() || NoAvailableProxies() || HotReloading() => t.connection.disconnect,
       Connecting() => t.nexa.connect.cancel,
@@ -149,7 +147,7 @@ class _NexaConnectPageState extends ConsumerState<NexaConnectPage> {
         ? [
             if (pingValid) '$delay ms',
             if (active != null && active.typeWithoutStatus.isNotEmpty) active.typeWithoutStatus,
-            t.connection.connected,
+            protectedNow ? t.connection.connected : heroLabel,
           ].join(' · ')
         : profile != null
         ? t.nexa.connect.activeProfile
@@ -191,15 +189,17 @@ class _NexaConnectPageState extends ConsumerState<NexaConnectPage> {
                         state: orbState,
                         label: orbLabel,
                         semanticLabel: orbLabel,
-                        hint: holdToStop ? t.nexa.connect.holdToStop : null,
+                        hint: holdToStop ? t.pages.killSwitch.holdToStop : null,
                         onTap: () async {
                           if (holdToStop) {
-                            ref.read(inAppNotificationControllerProvider).showInfoToast(t.nexa.connect.killSwitchHint);
+                            ref.read(inAppNotificationControllerProvider).showInfoToast(t.pages.killSwitch.stopHint);
                             return;
                           }
                           await _toggle();
                         },
-                        onLongPress: holdToStop
+                        // Hold-to-disconnect: 1,500 ms with a closing ring. A normal
+                        // long press does nothing while the kill switch protects the tunnel.
+                        onHold: holdToStop
                             ? () => ref.read(connectionNotifierProvider.notifier).toggleConnection()
                             : null,
                       ),
@@ -210,8 +210,18 @@ class _NexaConnectPageState extends ConsumerState<NexaConnectPage> {
                       textAlign: TextAlign.center,
                       style: Theme.of(
                         context,
-                      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
+                      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, fontSize: 15, color: heroColor),
                     ),
+                    if (healthWarning) ...[
+                      const SizedBox(height: 4),
+                      NexaButton(
+                        label: t.nexa.connect.connectionHealth,
+                        small: true,
+                        variant: NexaButtonVariant.ghost,
+                        icon: Icons.monitor_heart_outlined,
+                        onPressed: () => ref.read(bottomSheetsNotifierProvider.notifier).showConnectionHealth(),
+                      ),
+                    ],
                     const SizedBox(height: 3),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -345,8 +355,7 @@ class _NexaConnectPageState extends ConsumerState<NexaConnectPage> {
                               Expanded(
                                 child: _MetaCell(
                                   label: t.nexa.connect.duration,
-                                  value: nexaFormatDuration(_elapsed),
-                                  monoValue: true,
+                                  child: _SessionDurationText(start: sessionStart, running: running),
                                 ),
                               ),
                               Expanded(
@@ -557,10 +566,12 @@ class _MetricTile extends StatelessWidget {
 }
 
 class _MetaCell extends StatelessWidget {
-  const _MetaCell({required this.label, required this.value, this.monoValue = false});
+  const _MetaCell({required this.label, this.value, this.child, this.monoValue = false})
+    : assert(value != null || child != null);
 
   final String label;
-  final String value;
+  final String? value;
+  final Widget? child;
   final bool monoValue;
 
   @override
@@ -583,11 +594,79 @@ class _MetaCell extends StatelessWidget {
           style: text.bodySmall?.copyWith(color: p.textMuted, fontSize: 10.5),
         ),
         const SizedBox(height: 2),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(value, maxLines: 1, style: valueStyle),
-        ),
+        child ??
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value!, maxLines: 1, style: valueStyle),
+            ),
       ],
+    );
+  }
+}
+
+/// The session time. Kept out of the page's build so only this small text
+/// repaints every second; the start time lives in the app-level session
+/// provider, so leaving and opening the Connect page keeps the same duration.
+/// A connection with no known start (app restarted while it was up) shows a
+/// dash, never a time counted from when the page opened.
+class _SessionDurationText extends ConsumerStatefulWidget {
+  const _SessionDurationText({required this.start, required this.running});
+
+  final DateTime? start;
+  final bool running;
+
+  @override
+  ConsumerState<_SessionDurationText> createState() => _SessionDurationTextState();
+}
+
+class _SessionDurationTextState extends ConsumerState<_SessionDurationText> {
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(covariant _SessionDurationText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((oldWidget.start == null) != (widget.start == null) || oldWidget.running != widget.running) _syncTicker();
+  }
+
+  void _syncTicker() {
+    _ticker?.cancel();
+    _ticker = null;
+    if (widget.start != null && widget.running) {
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final start = widget.start;
+    final text = start != null
+        ? nexaFormatDuration(ref.read(nexaNowProvider)().difference(start))
+        : widget.running
+        ? '—'
+        : nexaFormatDuration(Duration.zero);
+    final style = Theme.of(context).textTheme.labelMedium?.copyWith(
+      color: context.nexa.text,
+      fontWeight: FontWeight.w600,
+      fontSize: 11.5,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, maxLines: 1, style: style),
     );
   }
 }

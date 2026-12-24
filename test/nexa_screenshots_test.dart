@@ -1,6 +1,7 @@
 // Renders the redesigned screens to PNG files under screenshots/ for visual
 // review. Every notifier is replaced with a fake, so these are SIMULATED
-// previews of the layout and states, not live connection tests.
+// previews of the layout and states, not live connection tests. The shell and
+// routes are the production ones (RoutingConfigNotifier + MyAdaptiveLayout).
 //
 // Run: flutter test test/nexa_screenshots_test.dart
 import 'dart:io';
@@ -9,23 +10,17 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
-import 'package:hiddify/core/localization/fallback_localizations.dart';
 import 'package:hiddify/core/localization/translations.dart';
-import 'package:hiddify/core/preferences/preferences_provider.dart';
-import 'package:hiddify/core/router/adaptive_layout/my_adaptive_layout.dart';
-import 'package:hiddify/core/theme/app_theme.dart';
+import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.dart';
 import 'package:hiddify/core/theme/app_theme_mode.dart';
 import 'package:hiddify/features/connection/model/connection_status.dart';
-import 'package:hiddify/features/home/widget/nexa_connect_page.dart';
-import 'package:hiddify/features/providers/overview/nexa_providers_page.dart';
-import 'package:hiddify/features/proxy/overview/nexa_servers_page.dart';
-import 'package:hiddify/features/settings/overview/nexa_settings_page.dart';
-import 'package:hiddify/gen/translations_fa.g.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
+import 'package:hiddify/features/profile/overview/profiles_notifier.dart';
+import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
+import 'package:hooks_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import 'features/nexa/nexa_app_harness.dart';
 import 'features/nexa/nexa_test_fakes.dart';
 
 Future<ByteData> _fontBytes(String path) async {
@@ -48,47 +43,58 @@ Future<void> _loadFonts() async {
   }
 }
 
-GoRouter _shellRouter({required bool mobile, required String initialLocation}) => GoRouter(
-  initialLocation: initialLocation,
-  routes: [
-    StatefulShellRoute.indexedStack(
-      builder: (context, state, shell) => MyAdaptiveLayout(navigationShell: shell, isMobileBreakpoint: mobile),
-      branches: [
-        StatefulShellBranch(
-          routes: [GoRoute(path: '/home', builder: (_, _) => const NexaConnectPage())],
-        ),
-        StatefulShellBranch(
-          routes: [GoRoute(path: '/servers', builder: (_, _) => const NexaServersPage())],
-        ),
-        StatefulShellBranch(
-          routes: [GoRoute(path: '/connections', builder: (_, _) => const SizedBox.shrink())],
-        ),
-        StatefulShellBranch(
-          routes: [GoRoute(path: '/settings', builder: (_, _) => const NexaSettingsPage())],
-        ),
-        StatefulShellBranch(
-          routes: [GoRoute(path: '/logs', builder: (_, _) => const SizedBox.shrink())],
-        ),
-      ],
-    ),
-  ],
-);
+OutboundGroup _serversGroup() {
+  final group = OutboundGroup()
+    ..tag = 'main'
+    ..selected = 'Germany · Frankfurt';
+  group.items.addAll([
+    fakeOutbound('Netherlands · Amsterdam', delay: 52),
+    fakeOutbound('Zeta Node', delay: 0),
+    fakeOutbound('Germany · Frankfurt', delay: 38),
+    fakeOutbound('Japan · Tokyo', delay: 176),
+  ]);
+  return group;
+}
+
+ConnectionList _connectionList() {
+  final list = ConnectionList();
+  for (final (host, chain) in [('api.example.com', 'proxy · Germany'), ('cdn.example.net', 'direct')]) {
+    final connection = Connection()
+      ..id = 'c-$host'
+      ..host = host
+      ..destination = host
+      ..network = 'tcp'
+      ..protocol = 'https'
+      ..process = 'browser'
+      ..rule = chain;
+    list.connections.add(connection);
+  }
+  return list;
+}
 
 Future<void> _shot(
   WidgetTester tester, {
   required String name,
-  required Widget app,
+  required NexaHarness harness,
   required Size size,
-  double pixelRatio = 2,
+  required AppThemeMode themeMode,
+  AppLocale locale = AppLocale.en,
+  double pixelRatio = 1.5,
 }) async {
   tester.view.physicalSize = size * pixelRatio;
   tester.view.devicePixelRatio = pixelRatio;
   addTearDown(tester.view.reset);
 
   final key = GlobalKey();
-  await tester.pumpWidget(RepaintBoundary(key: key, child: app));
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: key,
+      child: nexaMaterialApp(harness, themeMode: themeMode, locale: locale),
+    ),
+  );
   // Fixed pumps only: the connect screen keeps a one-second session timer.
   await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
   await tester.pump(const Duration(milliseconds: 300));
   await tester.pump(const Duration(milliseconds: 300));
 
@@ -109,132 +115,179 @@ Future<void> _shot(
   });
 }
 
-Future<void> _pumpApp(
+Future<void> _shotScreen(
   WidgetTester tester, {
   required String name,
-  required GoRouter Function(ProviderContainer container) build,
   required Size size,
   required AppThemeMode themeMode,
+  required String location,
+  Breakpoints breakpoint = Breakpoints.mobile,
   AppLocale locale = AppLocale.en,
   ConnectionStatus status = const Connected(),
   FakeProxies? proxies,
+  bool withProfiles = false,
+  bool withConnections = false,
+  OverridesList extra = const [],
 }) async {
-  SharedPreferences.setMockInitialValues({});
-  final container = ProviderContainer(
-    overrides: [
-      translationsProvider.overrideWith((ref) => locale == AppLocale.fa ? TranslationsFa() : locale.buildSync()),
-      ...nexaBaseOverrides(status: status, proxies: proxies),
-    ],
-  );
-  addTearDown(container.dispose);
-  await container.read(sharedPreferencesProvider.future);
-
-  final appTheme = AppTheme(themeMode, 'Hiddify');
-  final app = UncontrolledProviderScope(
-    container: container,
-    child: MaterialApp.router(
-      debugShowCheckedModeBanner: false,
-      theme: themeMode == AppThemeMode.light ? appTheme.lightTheme(null) : appTheme.darkTheme(null),
-      locale: Locale(locale.languageCode),
-      supportedLocales: AppLocaleUtils.supportedLocales,
-      localizationsDelegates: appLocalizationsDelegates,
-      routerConfig: build(container),
+  final group = _serversGroup();
+  final overrides = <Override>[
+    ...nexaBaseOverrides(
+      status: status,
+      proxies: proxies ?? FakeProxies(group),
+      active: fakeOutbound('Germany · Frankfurt', delay: 38),
+      group: group,
+      connections: withConnections ? _connectionList() : null,
     ),
+    if (withProfiles) ...[
+      profilesNotifierProvider.overrideWith(() => FakeProfiles([fakeProfile(), fakeProfile(name: 'Backup', id: 'p2')])),
+      hasAnyProfileProvider.overrideWith((ref) => Stream.value(true)),
+    ],
+    ...extra,
+  ];
+  final harness = await createNexaHarness(
+    breakpoint: breakpoint,
+    overrides: overrides,
+    initialLocation: location,
+    locale: locale,
   );
-  await _shot(tester, name: name, app: app, size: size);
+  addTearDown(harness.dispose);
+  await _shot(tester, name: name, harness: harness, size: size, themeMode: themeMode, locale: locale);
 }
 
-GoRouter _directRouter(Widget page) => GoRouter(
-  initialLocation: '/',
-  routes: [GoRoute(path: '/', builder: (_, _) => page)],
-);
+typedef OverridesList = List<Override>;
 
 void main() {
   setUpAll(_loadFonts);
 
   const mobile = Size(404, 720);
-  const desktop = Size(980, 640);
+  const desktop = Size(1100, 720);
 
-  testWidgets('screenshots: connect screen states', (tester) async {
-    await _pumpApp(
+  testWidgets('screenshots: mobile dark primary screens', (tester) async {
+    await _shotScreen(
       tester,
       name: 'connect_disconnected_dark',
       size: mobile,
       themeMode: AppThemeMode.dark,
+      location: '/home',
       status: const Disconnected(),
-      build: (_) => _shellRouter(mobile: true, initialLocation: '/home'),
     );
-    await _pumpApp(
+    await _shotScreen(
       tester,
       name: 'connect_connected_dark',
       size: mobile,
       themeMode: AppThemeMode.dark,
-      build: (_) => _shellRouter(mobile: true, initialLocation: '/home'),
+      location: '/home',
     );
-    await _pumpApp(
-      tester,
-      name: 'connect_connected_light',
-      size: mobile,
-      themeMode: AppThemeMode.light,
-      build: (_) => _shellRouter(mobile: true, initialLocation: '/home'),
-    );
-    await _pumpApp(
-      tester,
-      name: 'connect_connected_fa_rtl',
-      size: mobile,
-      themeMode: AppThemeMode.dark,
-      locale: AppLocale.fa,
-      build: (_) => _shellRouter(mobile: true, initialLocation: '/home'),
-    );
-  });
-
-  testWidgets('screenshots: mobile servers, settings, providers', (tester) async {
-    await _pumpApp(
-      tester,
-      name: 'servers_dark',
-      size: mobile,
-      themeMode: AppThemeMode.dark,
-      proxies: FakeProxies(fakeGroup()),
-      build: (_) => _shellRouter(mobile: true, initialLocation: '/servers'),
-    );
-    await _pumpApp(
-      tester,
-      name: 'settings_light',
-      size: mobile,
-      themeMode: AppThemeMode.light,
-      build: (_) => _shellRouter(mobile: true, initialLocation: '/settings'),
-    );
-    await _pumpApp(
+    await _shotScreen(tester, name: 'servers_dark', size: mobile, themeMode: AppThemeMode.dark, location: '/servers');
+    await _shotScreen(tester, name: 'settings_dark', size: mobile, themeMode: AppThemeMode.dark, location: '/settings');
+    await _shotScreen(
       tester,
       name: 'providers_dark',
       size: mobile,
       themeMode: AppThemeMode.dark,
-      build: (_) => _directRouter(const NexaProvidersPage()),
+      location: '/settings/providers',
+    );
+    await _shotScreen(
+      tester,
+      name: 'logs_dark',
+      size: mobile,
+      themeMode: AppThemeMode.dark,
+      location: '/logs',
+      withConnections: true,
+    );
+    await _shotScreen(
+      tester,
+      name: 'profiles_dark',
+      size: mobile,
+      themeMode: AppThemeMode.dark,
+      location: '/settings/profiles',
+      withProfiles: true,
+    );
+  });
+
+  testWidgets('screenshots: mobile light and Persian RTL', (tester) async {
+    await _shotScreen(
+      tester,
+      name: 'connect_connected_light',
+      size: mobile,
+      themeMode: AppThemeMode.light,
+      location: '/home',
+    );
+    await _shotScreen(tester, name: 'servers_light', size: mobile, themeMode: AppThemeMode.light, location: '/servers');
+    await _shotScreen(
+      tester,
+      name: 'settings_light',
+      size: mobile,
+      themeMode: AppThemeMode.light,
+      location: '/settings',
+    );
+    await _shotScreen(
+      tester,
+      name: 'connect_connected_fa_rtl',
+      size: mobile,
+      themeMode: AppThemeMode.dark,
+      location: '/home',
+      locale: AppLocale.fa,
+    );
+    await _shotScreen(
+      tester,
+      name: 'servers_fa_rtl',
+      size: mobile,
+      themeMode: AppThemeMode.dark,
+      location: '/servers',
+      locale: AppLocale.fa,
+    );
+    await _shotScreen(
+      tester,
+      name: 'settings_fa_rtl',
+      size: mobile,
+      themeMode: AppThemeMode.dark,
+      location: '/settings',
+      locale: AppLocale.fa,
     );
   });
 
   testWidgets('screenshots: desktop layouts', (tester) async {
-    await _pumpApp(
+    await _shotScreen(
       tester,
       name: 'desktop_connect_dark',
       size: desktop,
       themeMode: AppThemeMode.dark,
-      build: (_) => _shellRouter(mobile: false, initialLocation: '/home'),
+      location: '/home',
+      breakpoint: Breakpoints.desktop,
     );
-    await _pumpApp(
+    await _shotScreen(
       tester,
       name: 'desktop_servers_dark',
       size: desktop,
       themeMode: AppThemeMode.dark,
-      proxies: FakeProxies(fakeGroup()),
-      build: (_) => _shellRouter(mobile: false, initialLocation: '/servers'),
+      location: '/servers',
+      breakpoint: Breakpoints.desktop,
     );
-    await _pumpApp(
+    await _shotScreen(
+      tester,
+      name: 'desktop_connections_dark',
+      size: desktop,
+      themeMode: AppThemeMode.dark,
+      location: '/connections',
+      breakpoint: Breakpoints.desktop,
+      withConnections: true,
+    );
+    await _shotScreen(
       tester,
       name: 'desktop_settings_light',
       size: desktop,
       themeMode: AppThemeMode.light,
-      build: (_) => _shellRouter(mobile: false, initialLocation: '/settings'),
+      location: '/settings',
+      breakpoint: Breakpoints.desktop,
+    );
+    await _shotScreen(
+      tester,
+      name: 'desktop_providers_light',
+      size: desktop,
+      themeMode: AppThemeMode.light,
+      location: '/settings/providers',
+      breakpoint: Breakpoints.desktop,
     );
   });
 }

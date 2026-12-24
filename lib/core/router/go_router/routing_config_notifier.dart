@@ -56,13 +56,18 @@ final loadingConfig = RoutingConfig(
   routes: <RouteBase>[GoRoute(path: '/home', builder: (context, state) => const Material())],
 );
 
-// The branch list is the same on every breakpoint; mobile only hides the
-// 'connections' destination in the navigation bar.
-const _branchNames = ['home', 'servers', 'connections', 'settings', 'logs'];
+// The shell has different branches on mobile and wide layouts: the
+// 'connections' branch exists only when the side rail has room for it (on a
+// phone the page is a sub-route of Home). The branch index maps below must
+// match `branches:` in RoutingConfigNotifier exactly.
+const _wideBranches = ['home', 'servers', 'connections', 'settings', 'logs'];
+const _mobileBranches = ['home', 'servers', 'settings', 'logs'];
 
-String getNameOfBranch(bool isMobileBreakpoint, int index) => _branchNames[index];
+List<String> _branchNames(bool isMobileBreakpoint) => isMobileBreakpoint ? _mobileBranches : _wideBranches;
 
-int getIndexOfBranch(bool isMobileBreakpoint, String name) => _branchNames.indexOf(name);
+String getNameOfBranch(bool isMobileBreakpoint, int index) => _branchNames(isMobileBreakpoint)[index];
+
+int getIndexOfBranch(bool isMobileBreakpoint, String name) => _branchNames(isMobileBreakpoint).indexOf(name);
 
 @Riverpod(keepAlive: true)
 class RoutingConfigNotifier extends _$RoutingConfigNotifier {

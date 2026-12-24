@@ -8,9 +8,13 @@ import 'package:hiddify/core/theme/app_theme_mode.dart';
 import 'package:hiddify/core/theme/theme_preferences.dart';
 import 'package:hiddify/core/widget/nexa/nexa_top_bar.dart';
 import 'package:hiddify/core/widget/nexa/nexa_widgets.dart';
+import 'package:hiddify/features/kill_switch/widget/kill_switch_controls.dart';
 import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
 import 'package:hiddify/features/settings/notifier/config_option/config_option_notifier.dart';
+import 'package:hiddify/features/settings/notifier/reset_tunnel/reset_tunnel_notifier.dart';
+import 'package:hiddify/hiddifycore/hiddify_core_service_provider.dart';
+import 'package:hiddify/utils/utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,11 +24,8 @@ import 'package:material_ui/material_ui.dart';
 class NexaSettingsPage extends ConsumerWidget {
   const NexaSettingsPage({super.key});
 
-  Future<bool> _confirm(WidgetRef ref, String message) {
-    final t = ref.read(translationsProvider).requireValue;
-    return ref
-        .read(dialogNotifierProvider.notifier)
-        .showConfirmation(title: t.common.msg.import.confirm, message: message);
+  Future<bool> _confirm(WidgetRef ref, String title, String message) {
+    return ref.read(dialogNotifierProvider.notifier).showConfirmation(title: title, message: message);
   }
 
   @override
@@ -38,6 +39,14 @@ class NexaSettingsPage extends ConsumerWidget {
     final version = ref.watch(appInfoProvider).value?.presentVersion;
     final goal = ref.watch(ConfigOptions.defaultProxy);
     final selectedTheme = mode == AppThemeMode.black ? AppThemeMode.dark : mode;
+    final options = t.pages.settings.options;
+    final optionsNotifier = ref.read(configOptionNotifierProvider.notifier);
+    // The kill switch turns a proxy mode into VPN mode; its switch must go
+    // through the shared controls so the warning, mode change, platform sync
+    // and firewall release all still happen.
+    Future<void> toggleKillSwitch(bool value) => setKillSwitch(ref, value);
+    final core = ref.watch(hiddifyCoreServiceProvider);
+    final hasVpnProfile = (PlatformUtils.isIOS || PlatformUtils.isMacOS) && core.core.hasVpnProfile;
 
     return Scaffold(
       backgroundColor: p.canvas,
@@ -111,7 +120,7 @@ class NexaSettingsPage extends ConsumerWidget {
                         trailing: NexaSwitch(
                           value: killSwitch,
                           semanticLabel: t.nexa.settings.killSwitch,
-                          onChanged: (value) => ref.read(ConfigOptions.killSwitch.notifier).update(value),
+                          onChanged: toggleKillSwitch,
                         ),
                         onTap: () => context.go(context.namedLocation('killSwitchOptions')),
                       ),
@@ -250,6 +259,12 @@ class NexaSettingsPage extends ConsumerWidget {
                         subtitle: t.nexa.settings.advancedSummary,
                         onTap: () => context.go(context.namedLocation('advanced')),
                       ),
+                      if (hasVpnProfile)
+                        NexaNavTile(
+                          icon: Icons.autorenew_rounded,
+                          title: t.pages.settings.resetTunnel,
+                          onTap: () => ref.read(resetTunnelNotifierProvider.notifier).run(),
+                        ),
                       const Divider(height: 16),
                       Text(
                         t.nexa.settings.options,
@@ -257,41 +272,110 @@ class NexaSettingsPage extends ConsumerWidget {
                           context,
                         ).textTheme.labelSmall?.copyWith(color: p.textSecondary, letterSpacing: 0.2),
                       ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
+                      const SizedBox(height: 8),
+                      // Import, export and reset keep the original options' menu:
+                      // anonymous exports, the full export (with private values,
+                      // confirmed first), and reset (confirmed first).
+                      Row(
                         children: [
-                          NexaButton(
-                            small: true,
-                            icon: Icons.content_paste_go_rounded,
-                            label: t.nexa.settings.importClipboard,
-                            onPressed: () async {
-                              if (!await _confirm(ref, t.dialogs.confirmation.settings.import.msg)) return;
-                              await ref.read(configOptionNotifierProvider.notifier).importFromClipboard();
-                            },
+                          Expanded(
+                            child: MenuAnchor(
+                              menuChildren: [
+                                MenuItemButton(
+                                  leadingIcon: const Icon(Icons.content_paste_go_rounded, size: 18),
+                                  onPressed: () async {
+                                    final ok = await _confirm(
+                                      ref,
+                                      t.common.msg.import.confirm,
+                                      t.dialogs.confirmation.settings.import.msg,
+                                    );
+                                    if (ok) await optionsNotifier.importFromClipboard();
+                                  },
+                                  child: Text(options.import.clipboard),
+                                ),
+                                MenuItemButton(
+                                  leadingIcon: const Icon(Icons.file_open_outlined, size: 18),
+                                  onPressed: () async {
+                                    final ok = await _confirm(
+                                      ref,
+                                      t.common.msg.import.confirm,
+                                      t.dialogs.confirmation.settings.import.msg,
+                                    );
+                                    if (ok) await optionsNotifier.importFromJsonFile();
+                                  },
+                                  child: Text(options.import.file),
+                                ),
+                              ],
+                              builder: (context, controller, _) => NexaButton(
+                                small: true,
+                                expand: true,
+                                icon: Icons.download_rounded,
+                                label: t.common.import,
+                                trailing: Icon(Icons.arrow_drop_down_rounded, size: 16, color: p.textSecondary),
+                                onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+                              ),
+                            ),
                           ),
-                          NexaButton(
-                            small: true,
-                            icon: Icons.file_open_outlined,
-                            label: t.nexa.settings.importFile,
-                            onPressed: () async {
-                              if (!await _confirm(ref, t.dialogs.confirmation.settings.import.msg)) return;
-                              await ref.read(configOptionNotifierProvider.notifier).importFromJsonFile();
-                            },
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: MenuAnchor(
+                              menuChildren: [
+                                MenuItemButton(
+                                  leadingIcon: const Icon(Icons.content_copy_rounded, size: 18),
+                                  onPressed: optionsNotifier.exportJsonClipboard,
+                                  child: Text(options.export.anonymousToClipboard),
+                                ),
+                                MenuItemButton(
+                                  leadingIcon: const Icon(Icons.file_download_outlined, size: 18),
+                                  onPressed: optionsNotifier.exportJsonFile,
+                                  child: Text(options.export.anonymousToFile),
+                                ),
+                                const PopupMenuDivider(),
+                                MenuItemButton(
+                                  leadingIcon: const Icon(Icons.copy_all_rounded, size: 18),
+                                  onPressed: () async {
+                                    final ok = await _confirm(
+                                      ref,
+                                      t.common.msg.import.confirm,
+                                      t.nexa.settings.exportAllConfirmMsg,
+                                    );
+                                    if (ok) await optionsNotifier.exportJsonClipboard(excludePrivate: false);
+                                  },
+                                  child: Text(options.export.allToClipboard),
+                                ),
+                                MenuItemButton(
+                                  leadingIcon: const Icon(Icons.save_alt_rounded, size: 18),
+                                  onPressed: () async {
+                                    final ok = await _confirm(
+                                      ref,
+                                      t.common.msg.import.confirm,
+                                      t.nexa.settings.exportAllConfirmMsg,
+                                    );
+                                    if (ok) await optionsNotifier.exportJsonFile(excludePrivate: false);
+                                  },
+                                  child: Text(options.export.allToFile),
+                                ),
+                              ],
+                              builder: (context, controller, _) => NexaButton(
+                                small: true,
+                                expand: true,
+                                icon: Icons.upload_rounded,
+                                label: t.common.export,
+                                trailing: Icon(Icons.arrow_drop_down_rounded, size: 16, color: p.textSecondary),
+                                onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+                              ),
+                            ),
                           ),
-                          NexaButton(
-                            small: true,
-                            icon: Icons.content_copy_rounded,
-                            label: t.nexa.settings.exportClipboard,
-                            onPressed: () => ref.read(configOptionNotifierProvider.notifier).exportJsonClipboard(),
-                          ),
+                          const SizedBox(width: 6),
                           NexaButton(
                             small: true,
                             variant: NexaButtonVariant.danger,
                             icon: Icons.restart_alt_rounded,
-                            label: t.nexa.settings.resetOptions,
-                            onPressed: () => ref.read(configOptionNotifierProvider.notifier).resetOption(),
+                            label: t.common.reset,
+                            onPressed: () async {
+                              final ok = await _confirm(ref, options.reset, t.nexa.settings.resetConfirmMsg);
+                              if (ok) await optionsNotifier.resetOption();
+                            },
                           ),
                         ],
                       ),
